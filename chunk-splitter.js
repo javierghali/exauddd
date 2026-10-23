@@ -7,7 +7,7 @@ function ensureUI(){
  d.innerHTML=`<div class="modal"><div class="modal-head"><div><div class="eyebrow">LOCAL TOOL</div><h2>Pemecah per Bagian</h2></div><button type="button" class="icon-btn" id="chunkClose">×</button></div>
  <div class="notice">Tempel daftar data, pilih jumlah data per bagian, lalu pilih bagian yang ingin diambil. Isi baris tidak diubah.</div>
  <label style="display:block;margin-top:16px">Input<textarea id="chunkInput" rows="10" style="width:100%;margin-top:8px" placeholder="1 baris = 1 data"></textarea></label>
- <div class="form-grid" style="margin-top:14px"><label>Jumlah per bagian<select id="chunkSize"><option>10</option><option>20</option><option>25</option><option>50</option><option>100</option></select></label><label>Pilih bagian<select id="chunkPart"><option value="all">Semua data</option></select></label></div>
+ <div class="form-grid" style="margin-top:14px"><label>Jumlah per bagian<select id="chunkSize"><option>5</option><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>35</option><option>40</option><option>45</option><option>50</option></select></label><label>Pilih bagian<select id="chunkPart"><option value="all">Semua data</option></select></label></div>
  <div id="chunkCount" style="margin:12px 0;opacity:.75">0 data</div>
  <label style="display:block">Hasil<textarea id="chunkOutput" rows="10" readonly style="width:100%;margin-top:8px"></textarea></label>
  <div class="modal-actions"><button type="button" class="secondary" id="chunkClear">Clear</button><span class="spacer"></span><button type="button" class="secondary" id="chunkDownload">Download TXT</button><button type="button" class="primary" id="chunkCopy">Copy Result</button></div></div>`;
