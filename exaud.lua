@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 36"
+local VERSION="Kaitun V1.0 Beta 37"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 36 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 37 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -5785,7 +5785,7 @@ local okCare,errCare=pcall(function()
         ["exit home"]={"keluar rumah","keluar dari rumah","salir de casa","sair da casa"},
         ["skip tutorial"]={"lewati tutorial","lewati panduan","saltar tutorial","pular tutorial"},
         ["nice!"]={"bagus!","keren!","mantap!"},
-        ["doctor heart"]={"dokter heart"},
+        ["doctor heart"]={"dokter heart","dokter jantung"},
         ["doctor"]={"dokter","m\195\169dico","doutor"},
         ["heal"]={"sembuh","obati","curar"},
         ["teleport"]={"teleportasi","teletransport"},
@@ -5930,12 +5930,12 @@ local okCare,errCare=pcall(function()
                 local found,target
                 pcall(function()
                     if o:IsA("TextLabel") then
-                        local t=tostring(o.Text):lower()
-                        if t=="doctor heart" or t=="dokter heart" then
+                        local t=tostring(o.Text):gsub("<[^>]*>",""):lower():match("^%s*(.-)%s*$")
+                        if L10N.is(t,"doctor heart",true) then
                             local board=o:FindFirstAncestorWhichIsA("BillboardGui")
                             target=board and anchorOf(board)
                         end
-                    elseif o:IsA("Humanoid") and tostring(o.DisplayName):lower()=="doctor heart" then
+                    elseif o:IsA("Humanoid") and L10N.is(tostring(o.DisplayName):lower(),"doctor heart",true) then
                         target=o.Parent
                     end
                     found=target and worldPos(target)
@@ -5958,6 +5958,7 @@ local okCare,errCare=pcall(function()
                     local d=Vector3.new(at.X-pos.X,0,at.Z-pos.Z).Magnitude
                     local mine=false
                     pcall(function() mine=target:IsDescendantOf(LP.Character) end)
+                    pcall(function() mine=mine or target:IsDescendantOf(petModel()) end)
                     if d>5 or mine then return end
                     for _,b in ipairs(o:GetDescendants()) do
                         if n<4 and b:IsA("GuiButton") and shownOnScreen(b,o) then
@@ -6077,6 +6078,16 @@ local okCare,errCare=pcall(function()
                 pressBubbles(vim,pos)
                 pause(id,1)
                 if healDialogOpen() then return end
+                if vim then
+                    for _,drop in ipairs({1.5,2.5,0.5}) do
+                        pcall(function()
+                            local v,on=workspace.CurrentCamera:WorldToViewportPoint(pos-Vector3.new(0,drop,0))
+                            if on then tap(vim,v.X,v.Y) end
+                        end)
+                        pause(id,0.8)
+                        if healDialogOpen() then return end
+                    end
+                end
             end
             if way==1 then
                 press(vim,"Doctor Heart")
