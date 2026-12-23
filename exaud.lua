@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 34"
+local VERSION="Kaitun V1.0 Beta 35"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 34 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 35 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -5868,6 +5868,7 @@ local okCare,errCare=pcall(function()
     -- Cari NPC Doctor, id furniture-nya, dan UseBlock
     local function findDoctor()
         local root=workspace:FindFirstChild("Interiors") or workspace
+        local bpos,bfid,bblock,bobj,brank
         for _,o in ipairs(root:GetDescendants()) do
             if o.Name:lower():find("doctor",1,true) and (o:IsA("Model") or o:IsA("BasePart")) then
                 local node,fid,holder=o,nil,o
@@ -5887,60 +5888,147 @@ local okCare,errCare=pcall(function()
                     local ok,p=pcall(function() return o:GetPivot().Position end)
                     pos=ok and p or nil
                 end
-                if pos then return pos,fid,block,o end
+                -- yang punya titik pakai / badan NPC didahulukan daripada papan atau hiasan
+                local rank=block and 3 or 1
+                pcall(function() if o:FindFirstChildWhichIsA("Humanoid",true) then rank=rank+1 end end)
+                if pos and (not brank or rank>brank) then
+                    bpos,bfid,bblock,bobj,brank=pos,fid,block,o,rank
+                end
             end
         end
+        return bpos,bfid,bblock,bobj
     end
 
-    -- true hanya kalau dialog "Ask Doctor ... to heal" sedang tampil
-    local function healDialogOpen()
+    local function seenText(word)
         local pg2=LP:FindFirstChild("PlayerGui")
-        if not pg2 then return false end
-        for _,o in ipairs(pg2:GetDescendants()) do
-            if o:IsA("TextLabel") then
-                local t=o.Text:lower()
-                if L10N.is(t,"doctor") and L10N.is(t,"heal") and shownOnScreen(o,pg2) then
-                    return true
-                end
+        for _,o in ipairs(pg2 and pg2:GetDescendants() or {}) do
+            if (o:IsA("TextLabel") or o:IsA("TextButton")) and L10N.is(tostring(o.Text):lower(),word)
+                and shownOnScreen(o,pg2) then
+                local ours=false
+                pcall(function() ours=o:IsDescendantOf(gui) end)
+                if not ours then return true end
             end
         end
         return false
     end
 
+    -- true hanya kalau dialog dokter sedang tampil (ada tombol Yes + kata dokter/sembuh)
+    local function healDialogOpen()
+        if seenText("teleport") then return false end
+        local doctor,heal_=seenText("doctor"),seenText("heal")
+        if doctor and heal_ then return true end
+        return (doctor or heal_) and findButton("Yes")~=nil
+    end
+
+    local function hospitalDump(obj,pos)
+        local out={}
+        pcall(function()
+            local _,_,hrp=body()
+            local function at(v)
+                return v and (math.floor(v.X)..","..math.floor(v.Y)..","..math.floor(v.Z)) or "-"
+            end
+            out[#out+1]="saya "..at(hrp.Position).." | doctor "..(obj and obj:GetFullName() or "?").." "..at(pos)
+            for _,o in ipairs(workspace:GetDescendants()) do
+                if #out<300 and (o:IsA("ProximityPrompt") or o.Name:lower():find("doctor",1,true)) then
+                    out[#out+1]=o.ClassName.." "..o:GetFullName()
+                end
+            end
+            local pg2=LP:FindFirstChild("PlayerGui")
+            for _,o in ipairs(pg2 and pg2:GetDescendants() or {}) do
+                if #out<600 and (o:IsA("TextLabel") or o:IsA("TextButton")) and o.Text~="" and shownOnScreen(o,pg2) then
+                    out[#out+1]="TEKS "..o:GetFullName().." = "..o.Text
+                end
+            end
+        end)
+        local text_=table.concat(out,"\n")
+        pcall(function() writefile("exaud_hospital.txt",text_) end)
+        if Farm.sendFile then pcall(Farm.sendFile,"exaud_hospital.txt",text_) end
+    end
+
     local function heal(id)
         enter(id,"Hospital","MainDoor")
-        local pos,fid,block
+        local pos,fid,block,obj
         for i=1,10 do
-            pos,fid,block=findDoctor()
+            pos,fid,block,obj=findDoctor()
             if pos then break end
             pause(id,1)
         end
-        if not pos then error("Doctor tidak ketemu di Hospital",0) end
-        say("Menuju Doctor Heart")
-        local _,_,hrp=body()
-        local away=Vector3.new(hrp.Position.X-pos.X,0,hrp.Position.Z-pos.Z)
-        goTo(id,away.Magnitude>7 and pos+away.Unit*6 or pos)
+        local ch,hum,hrp=body()
+        local function jump(to)
+            hum.Sit=false
+            ch:PivotTo(CFrame.new(to))
+            hrp.AssemblyLinearVelocity=Vector3.new(0,0,0)
+            pause(id,1)
+        end
+        local start=hrp.Position
+        local forward=Vector3.new(0,0,-1)
+        pcall(function() forward=hrp.CFrame.LookVector end)
+        if pos then
+            say("Menuju Doctor Heart")
+            -- langsung ke depan dokter, dari arah pintu
+            local away=Vector3.new(start.X-pos.X,0,start.Z-pos.Z)
+            local dir=away.Magnitude>0.5 and away.Unit or Vector3.new(0,0,1)
+            jump(Vector3.new(pos.X,start.Y,pos.Z)+dir*4)
+        else
+            say("Doctor tidak terbaca, maju dari pintu")
+        end
         local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
         if not okV then vim=nil end
         local wasVisible=root.Visible
         root.Visible=false
-        local tries=0
+        local tries,steps=0,0
+        local function ask()
+            local way=(tries-1)%4+1
+            if way==1 then
+                press(vim,"Doctor Heart")
+            elseif way==2 then
+                for _,p in ipairs(workspace:GetDescendants()) do
+                    if p:IsA("ProximityPrompt") then
+                        local ok,near=pcall(function() return (p.Parent:GetPivot().Position-hrp.Position).Magnitude<12 end)
+                        if ok and near then
+                            if fireproximityprompt then fireproximityprompt(p)
+                            else p:InputHoldBegin() task.wait((p.HoldDuration or 0)+0.15) p:InputHoldEnd() end
+                        end
+                    end
+                end
+            elseif way==3 then
+                if fid and block then
+                    invoke("HousingAPI/ActivateInteriorFurniture",fid,block.Name,"Yes",LP.Character)
+                end
+            elseif vim and pos then
+                pcall(function()
+                    local v,on=workspace.CurrentCamera:WorldToViewportPoint(pos)
+                    if on then tap(vim,v.X,v.Y) end
+                end)
+            end
+        end
         local ok,cleared=pcall(waitCleared,id,"Sick",60,function()
             if hasNeed("Sick")==false then return end -- sudah sembuh, jangan bayar lagi
             tries=tries+1
             if not healDialogOpen() then
-                press(vim,"Doctor Heart")
-                if fid and block and tries%3==2 then
-                    invoke("HousingAPI/ActivateInteriorFurniture",fid,block.Name,"Yes",LP.Character)
-                end
+                ask()
                 pause(id,1)
             end
             if healDialogOpen() then
                 say(press(vim,"Yes") and "Tekan Yes" or "Tombol Yes tidak bisa ditekan")
+                pause(id,2)
+            elseif tries%4==0 and steps<6 then
+                -- percakapan belum muncul: maju sedikit lagi
+                steps=steps+1
+                if pos then
+                    local d=Vector3.new(pos.X-hrp.Position.X,0,pos.Z-hrp.Position.Z)
+                    if d.Magnitude>2.5 then jump(hrp.Position+d.Unit*2) end
+                else
+                    jump(start+Vector3.new(forward.X,0,forward.Z).Unit*(4*steps))
+                end
             end
         end)
         root.Visible=wasVisible
-        if not ok then error(cleared,0) end
+        if not ok then
+            if tostring(cleared)~="STOP" then hospitalDump(obj,pos) end
+            error(cleared,0)
+        end
+        if cleared==false then hospitalDump(obj,pos) end
         return cleared
     end
 
