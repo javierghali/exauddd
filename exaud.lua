@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 30"
+local VERSION="Kaitun V1.0 Beta 31"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 30 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 31 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -5774,13 +5774,77 @@ local okCare,errCare=pcall(function()
         return true
     end
 
+    -- BAHASA: kata kunci Inggris + padanannya. Tambah baris di sini kalau ada bahasa baru.
+    local L10N={words={
+        ["yes"]={"ya","iya","s\195\173","si","sim","oui","ja"},
+        ["done"]={"selesai","listo","hecho","pronto","feito"},
+        ["next"]={"selanjutnya","berikutnya","lanjut","siguiente","pr\195\179ximo"},
+        ["back"]={"kembali","atr\195\161s","voltar"},
+        ["pick up"]={"ambil","angkat","recoger","pegar"},
+        ["drink"]={"minum","beber"},
+        ["exit home"]={"keluar rumah","keluar dari rumah","salir de casa","sair da casa"},
+        ["skip tutorial"]={"lewati tutorial","lewati panduan","saltar tutorial","pular tutorial"},
+        ["nice!"]={"bagus!","keren!","mantap!"},
+        ["doctor heart"]={"dokter heart"},
+        ["doctor"]={"dokter","m\195\169dico","doutor"},
+        ["heal"]={"sembuh","obati","curar"},
+        ["teleport"]={"teleportasi","teletransport"},
+        ["starting soon"]={"akan segera dimulai","segera dimulai","will start soon","about to start",
+            "comenzar\195\161 pronto","vai come\195\167ar"},
+        ["mimics"]={"peniruan","peniru","mimik","imitadores"},
+        ["holiday pix"]={"foto liburan"},
+        ["frosting"]={"lapisan gula"},
+        ["exit minigame"]={"keluar dari minigame","keluar minigame","keluar dari permainan mini",
+            "keluar permainan mini","salir del minijuego","sair do minijogo"},
+        ["species"]={"spesies","especies","esp\195\169cies"},
+        ["we're back"]={"kami kembali","kita kembali"},
+        ["re a hider"]={"kamu bersembunyi","anda bersembunyi","kamu penyembunyi","anda penyembunyi"},
+        ["re a seeker"]={"kamu pencari","anda pencari","kamu adalah pencari","anda adalah pencari"},
+        ["memorize"]={"hafalkan","ingatlah","memoriza","memorize o"},
+        ["in the queue"]={"dalam antrean","dalam antrian","di antrean","di antrian"},
+        ["game in progress"]={"permainan sedang berlangsung","game sedang berlangsung"},
+        ["planning phase"]={"fase perencanaan","tahap perencanaan"},
+    },cache={},seen={},out={},next=0,sent=0}
+
+    -- terjemahan resmi Roblox sesuai bahasa pemain (kalau tersedia)
+    function L10N.official(word)
+        local hit=L10N.cache[word]
+        if hit~=nil then return hit or nil end
+        local ok,v=pcall(function()
+            if not L10N.tr then
+                L10N.tr=game:GetService("LocalizationService"):GetTranslatorForPlayerAsync(LP)
+            end
+            local source=word:sub(1,1):upper()..word:sub(2)
+            local r=L10N.tr:Translate(game,source)
+            if type(r)=="string" and r~="" and r:lower()~=word then return r:lower() end
+        end)
+        L10N.cache[word]=ok and v or false
+        return ok and v or nil
+    end
+
+    -- exact=true untuk tombol (harus sama persis), false untuk kalimat
+    function L10N.is(text,word,exact)
+        text=tostring(text):lower()
+        word=word:lower()
+        local function hit(w)
+            if exact then return text==w end
+            return text:find(w,1,true)~=nil
+        end
+        if hit(word) then return true end
+        for _,w in ipairs(L10N.words[word] or {}) do
+            if hit(w) then return true end
+        end
+        local o=L10N.official(word)
+        return o~=nil and hit(o)
+    end
+
     -- Cari tombol berdasarkan tulisannya (tulisan di tombol atau di sebelahnya)
     local function findButton(word)
         local pg2=LP:FindFirstChild("PlayerGui")
         if not pg2 or not word then return nil end
         for _,o in ipairs(pg2:GetDescendants()) do
             if (o:IsA("TextLabel") or o:IsA("TextButton"))
-                and o.Text:lower()==word:lower() and shownOnScreen(o,pg2) then
+                and L10N.is(o.Text,word,true) and shownOnScreen(o,pg2) then
                 local node=o
                 for level=1,4 do
                     if not node or node==pg2 then break end
@@ -5835,7 +5899,7 @@ local okCare,errCare=pcall(function()
         for _,o in ipairs(pg2:GetDescendants()) do
             if o:IsA("TextLabel") then
                 local t=o.Text:lower()
-                if t:find("doctor",1,true) and t:find("heal",1,true) and shownOnScreen(o,pg2) then
+                if L10N.is(t,"doctor") and L10N.is(t,"heal") and shownOnScreen(o,pg2) then
                     return true
                 end
             end
@@ -6716,12 +6780,50 @@ local okCare,errCare=pcall(function()
         local pg2=LP:FindFirstChild("PlayerGui")
         if not pg2 then return nil end
         for _,o in ipairs(pg2:GetDescendants()) do
-            if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.Text:lower():find(word,1,true)
+            if (o:IsA("TextLabel") or o:IsA("TextButton")) and L10N.is(o.Text,word)
                 and shownOnScreen(o,pg2) then
                 local ours=false
                 pcall(function() ours=o:IsDescendantOf(gui) end)
                 if not ours then return o end
             end
+        end
+    end
+
+    -- rekam semua tulisan yang tampil, supaya kata bahasa lain bisa ditambahkan
+    function L10N.record()
+        if tick()<L10N.next then return end
+        L10N.next=tick()+3
+        local pg2=LP:FindFirstChild("PlayerGui")
+        if not pg2 then return end
+        local added=false
+        for _,o in ipairs(pg2:GetDescendants()) do
+            pcall(function()
+                if #L10N.out>=600 then return end
+                if not (o:IsA("TextLabel") or o:IsA("TextButton")) then return end
+                local t=tostring(o.Text)
+                if t=="" or #t>160 or not t:find("%D") or L10N.seen[t] or not shownOnScreen(o,pg2) then return end
+                if o:IsDescendantOf(gui) then return end
+                local names,node={},o
+                while node and node~=pg2 do
+                    if tostring(node.Name):lower():find("chat",1,true) then return end
+                    table.insert(names,1,tostring(node.Name))
+                    node=node.Parent
+                end
+                L10N.seen[t]=true
+                local line=table.concat(names,".").." | "..t:gsub("\n"," ")
+                local okC,c=pcall(function() return o.ContentText end)
+                if okC and type(c)=="string" and c~="" and c~=t then line=line.." | tampil: "..c:gsub("\n"," ") end
+                L10N.out[#L10N.out+1]=line
+                added=true
+            end)
+        end
+        if added then pcall(function() writefile("exaud_teks.txt",table.concat(L10N.out,"\n")) end) end
+    end
+
+    function L10N.send()
+        if Farm.sendFile and #L10N.out>L10N.sent then
+            L10N.sent=#L10N.out
+            pcall(Farm.sendFile,"exaud_teks.txt",table.concat(L10N.out,"\n"))
         end
     end
 
@@ -7514,12 +7616,14 @@ local okCare,errCare=pcall(function()
     end
 
     local function mimicsStep()
+        pcall(L10N.record)
         local vim=getVim()
         local nice=findButton("NICE!")
         if nice then
             pressButton(vim,nice)
             endRecord()
             reportRound(round)
+            L10N.send()
             say("Minigame: hasil ditutup, lanjut need pet")
             queueUntil,round,place=0,nil,"minigame"
             noQueueUntil=tick()+240
@@ -7527,7 +7631,7 @@ local okCare,errCare=pcall(function()
             return
         end
         if findText("teleport") and (findText("mimics") or findText("holiday pix")
-            or findText("frosting")) then
+            or findText("frosting") or findText("starting soon")) then
             noQueueUntil=0
             mimicsBusy=true
             queueUntil=tick()+150
@@ -7602,6 +7706,7 @@ local okCare,errCare=pcall(function()
             if round.miss>=10 then
                 endRecord()
                 reportRound(round)
+                L10N.send()
                 say("Minigame selesai, lanjut need pet")
                 round,queueUntil,place=nil,0,"minigame"
                 noQueueUntil=tick()+240
