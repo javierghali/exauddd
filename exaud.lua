@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 37"
+local VERSION="Kaitun V1.0 Beta 38"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 37 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 38 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -7224,6 +7224,88 @@ local okCare,errCare=pcall(function()
         return out
     end
 
+    -- HIDER: pilih tempat paling aman = jauh dari pemain, di antara banyak barang, terlindung dinding
+    local function safeSpot()
+        local ch,_,hrp=body()
+        local props=propList()
+        local others={}
+        for _,c in ipairs(otherPlayers()) do
+            local p=posOf(c)
+            if p then others[#others+1]=p end
+        end
+        local params
+        pcall(function()
+            params=RaycastParams.new()
+            params.FilterType=Enum.RaycastFilterType.Exclude
+            local skip={ch}
+            for _,c in ipairs(otherPlayers()) do skip[#skip+1]=c end
+            params.FilterDescendantsInstances=skip
+        end)
+        local function ray(from,dir)
+            local ok,hit=pcall(function() return workspace:Raycast(from,dir,params) end)
+            return ok and hit or nil, ok
+        end
+        local sides={Vector3.new(1,0,0),Vector3.new(-1,0,0),Vector3.new(0,0,1),Vector3.new(0,0,-1)}
+        local best,bestScore
+        for _,it in ipairs(props) do
+            local crowd=0
+            for _,o in ipairs(props) do
+                if o~=it and (o.pos-it.pos).Magnitude<12 then crowd=crowd+1 end
+            end
+            for _,side in ipairs(sides) do
+                local spot=it.pos+side*3
+                spot=Vector3.new(spot.X,hrp.Position.Y,spot.Z)
+                local floor,canRay=ray(spot+Vector3.new(0,3,0),Vector3.new(0,-14,0))
+                if floor then spot=Vector3.new(spot.X,floor.Position.Y+3,spot.Z) end
+                -- tanpa lantai di bawah = di luar peta, jangan dipakai
+                if floor or not canRay then
+                    local near=80
+                    for _,p in ipairs(others) do near=math.min(near,(p-spot).Magnitude) end
+                    local cover=0
+                    for _,d in ipairs(sides) do
+                        if ray(spot,d*7) then cover=cover+1 end
+                    end
+                    local score=near+math.min(crowd,8)*6+cover*8
+                    if not bestScore or score>bestScore then best,bestScore=spot,score end
+                end
+            end
+        end
+        return best
+    end
+
+    local function hideSafe()
+        if round.hid or tick()<(round.hideAt or 0) then return end
+        -- saat pencari masih menghafal peta, jangan pindah dulu supaya tidak ikut terhafal
+        if findText("memorize") then return end
+        if not round.hideReady then
+            round.hideReady=true
+            round.hideAt=tick()+2 -- tunggu wujud boneka terpasang
+            return
+        end
+        local ch,hum,hrp=body()
+        round.hideSpot=round.hideSpot or safeSpot()
+        local spot=round.hideSpot
+        if not spot then
+            round.hideAt=tick()+3
+            return
+        end
+        hum.Sit=false
+        ch:PivotTo(CFrame.new(spot))
+        hrp.AssemblyLinearVelocity=Vector3.new(0,0,0)
+        task.wait(1.5)
+        round.hideTries=(round.hideTries or 0)+1
+        local d=hrp.Position-spot
+        if Vector3.new(d.X,0,d.Z).Magnitude<6 then
+            round.hid=true
+            say("Mimics: sembunyi di tempat aman, diam")
+        elseif round.hideTries>=3 then
+            round.hid=true
+            say("Mimics: tidak bisa pindah, diam di tempat")
+        else
+            round.hideAt=tick()+4
+        end
+    end
+
     local function spotKey(p)
         return math.floor(p.X/4)..":"..math.floor(p.Y/4)..":"..math.floor(p.Z/4)
     end
@@ -7957,7 +8039,7 @@ local okCare,errCare=pcall(function()
                     say("Mimics: jadi seeker")
                 elseif not round.hider and (round.textHider or ownHidden()) then
                     round.hider=true
-                    say("Mimics: jadi hider, diam di tempat")
+                    say("Mimics: jadi hider, cari tempat aman")
                 end
             end
             if not round.dumped and tick()>=round.started+15 then
@@ -7965,7 +8047,7 @@ local okCare,errCare=pcall(function()
                 pcall(mimicsScan)
                 say("Mimics: peran "..(round.seeker and "seeker" or round.hider and "hider" or "belum dikenali"))
             end
-            if round.hider then return end -- jadi hider: tidak bergerak sama sekali
+            if round.hider then hideSafe() return end -- hider: pindah sekali ke tempat aman, lalu diam
             if findText("memorize") then
                 if not round.before then
                     round.before=modelSet()
