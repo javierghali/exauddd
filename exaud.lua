@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 32"
+local VERSION="Kaitun V1.0 Beta 33"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 32 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 33 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -7820,8 +7820,8 @@ local okCare,errCare=pcall(function()
     ;(function()
         if type(Config.farm)~="table" then Config.farm={} end
         local S=Config.farm
-        local fp=page("farm","FARM SETTINGS","")
-        navs.farm.LayoutOrder=3
+        local fp=page("farmset","FARM SETTINGS","")
+        navs.farmset.LayoutOrder=3
         local RARITY={common=true,uncommon=true,rare=true,ultra_rare=true,legendary=true}
         local info
 
@@ -8181,7 +8181,7 @@ local okCare,errCare=pcall(function()
 
         local DONE_={"^Event: %+","^Pet Pen: pet full grown diganti","^Pet Pen: slot kosong diisi",
             "^Pet Pen: pet terlarang dikeluarkan","^Auto fuse: 4","^Age potion terpakai","^Farm: memakai",
-            "^Pet diambil"}
+            "^Pet diambil","^Beli: "}
         Farm.note=function(msg)
             if not hookOn then return end
             for _,p in ipairs(DONE_) do
@@ -8293,7 +8293,7 @@ local okCare,errCare=pcall(function()
         local modes={DEFAULT="PET",PET="EGG",EGG="DEFAULT"}
         if not modes[S.mode or ""] then S.mode="DEFAULT" end
         local modeB
-        modeB=btn("MODE FARM: "..S.mode,14,58,522,function()
+        modeB=btn("MODE FARM: "..S.mode,14,58,258,function()
             S.mode=modes[S.mode]
             modeB.Text="MODE FARM: "..S.mode
             lastSwitch=-1000
@@ -8378,6 +8378,179 @@ local okCare,errCare=pcall(function()
             info.Text=ok and "Titik rink disimpan." or tostring(e)
         end)
         info=note("",510,C.amber,FN,10,30)
+        -- ---------- TEKS GAME ----------
+        -- matikan terjemahan otomatis Roblox supaya teks tampil dalam bahasa asli (Inggris)
+        if S.english==nil then S.english=true end
+        local changed,watching={},false
+        local function plain(g)
+            if not S.english or g==gui then return end
+            pcall(function()
+                if g:IsA("ScreenGui") and g.AutoLocalize then
+                    g.AutoLocalize=false
+                    changed[g]=true
+                end
+            end)
+        end
+        local function applyLanguage()
+            pcall(function()
+                local pg2=LP:FindFirstChild("PlayerGui")
+                if not pg2 then return end
+                if S.english then
+                    for _,g in ipairs(pg2:GetChildren()) do plain(g) end
+                    if not watching then
+                        watching=true
+                        pg2.ChildAdded:Connect(plain)
+                    end
+                else
+                    for g in pairs(changed) do pcall(function() g.AutoLocalize=true end) end
+                    changed={}
+                end
+            end)
+        end
+        local langB
+        langB=btn("TEKS INGGRIS: "..(S.english and "ON" or "OFF"),278,58,258,function()
+            S.english=not S.english
+            langB.Text="TEKS INGGRIS: "..(S.english and "ON" or "OFF")
+            applyLanguage()
+            scfg()
+        end)
+        applyLanguage()
+
+        -- ---------- AUTO BELI (pet, egg, box) ----------
+        local farmPage=fp
+        fp=page("shop","AUTO BELI","")
+        navs.shop.LayoutOrder=3
+        local shopOn,looping=false,false
+        local shopB,shopInfo
+        local bought,fails={},{}
+        local CATS={"pets","gifts","toys","food","strollers","transport","pet_accessories"}
+
+        local function db()
+            if not InventoryDB then InventoryDB=lm("InventoryDB") end
+            return type(InventoryDB)=="table" and InventoryDB or nil
+        end
+        -- cari item dari nama Inggris atau id
+        local function find(word)
+            local all=db()
+            if not all then return nil end
+            local key=word:gsub(" ","_")
+            for _,cat in ipairs(CATS) do
+                for id,def in pairs(type(all[cat])=="table" and all[cat] or {}) do
+                    if type(def)=="table" and (tostring(id):lower()==key
+                        or tostring(def.name or ""):lower()==word) then
+                        return cat,id,def
+                    end
+                end
+            end
+        end
+        local function money()
+            local d=me()
+            local v=d and (d.money or d.bucks)
+            return type(v)=="number" and v or nil
+        end
+        local function have(cat,id)
+            local d=me()
+            local group=d and d.inventory and d.inventory[cat]
+            local n=0
+            for _,item in pairs(type(group)=="table" and group or {}) do
+                if type(item)=="table" and (item.id==id or item.kind==id) then n=n+1 end
+            end
+            return n
+        end
+        local function stop(why)
+            shopOn=false
+            shopB.Text="AUTO BELI: OFF"
+            shopInfo.Text=why
+            say("Auto beli berhenti: "..why)
+        end
+
+        -- beli SATU barang; urut sesuai daftar
+        local function buyOnce()
+            local limit=tonumber(S.buyCount)
+            local reserve=tonumber(S.buyKeep) or 0
+            for _,word in ipairs(words("buyList")) do
+                if (bought[word] or 0)<limit and (fails[word] or 0)<3 then
+                    local cat,id,def=find(word)
+                    if not cat then
+                        fails[word]=3
+                        say("Auto beli: \""..word.."\" tidak ditemukan")
+                    else
+                        local before,cash=have(cat,id),money()
+                        local cost=tonumber(def.cost)
+                        local bucksItem=def.currency_id==nil or def.currency_id=="bucks"
+                        if reserve>0 and bucksItem then
+                            if not cash then return stop("Uang tidak terbaca, batas sisa tidak bisa dijaga") end
+                            if cash-(cost or 1)<reserve then return stop("Uang sudah di batas sisa ("..cash..")") end
+                        end
+                        local ok,res=pcall(function() return remote("ShopAPI/BuyItem"):InvokeServer(cat,id,{}) end)
+                        task.wait(1.5)
+                        local after,left=have(cat,id),money()
+                        if ok and (after>before or (cash and left and left<cash)) then
+                            bought[word]=(bought[word] or 0)+1
+                            fails[word]=0
+                            local msg="Beli: "..tostring(def.name or id).." ("..bought[word].."/"..limit..")"
+                            say(msg)
+                            shopInfo.Text=msg..(left and (" | sisa bucks "..left) or "")
+                        else
+                            fails[word]=(fails[word] or 0)+1
+                            shopInfo.Text="Gagal beli "..word..(res~=nil and (": "..tostring(res)) or "")
+                            say("Auto beli gagal: "..word.." "..tostring(res))
+                        end
+                    end
+                    return
+                end
+            end
+            stop("Selesai, atau semua sisa barang gagal dibeli")
+        end
+
+        local function shopLoop()
+            if looping then return end
+            looping=true
+            task.spawn(function()
+                while gui.Parent and shopOn do
+                    if not atRunning and not mimicsBusy and gts()==nil then
+                        local ok,e=pcall(buyOnce)
+                        if not ok then stop(tostring(e)) end
+                    end
+                    task.wait(3)
+                end
+                looping=false
+            end)
+        end
+
+        note("AUTO BELI",10,C.green,FT,18,24)
+        note("Dibeli pakai uang dalam game dan tidak bisa dibatalkan. Nama bahasa Inggris, pisahkan koma.",36,nil,nil,nil,30)
+        field("buyList","Nama pet / egg / box (Cracked Egg, Pet Egg)",14,72,522)
+        field("buyCount","Jumlah per nama (wajib, misal 5)",14,108,258)
+        field("buyKeep","Sisakan minimal bucks (kosong = 0)",278,108,258)
+        shopB=btn("AUTO BELI: OFF",14,148,258,function()
+            if shopOn then return stop("Dimatikan") end
+            if #words("buyList")==0 then shopInfo.Text="Isi dulu nama barangnya" return end
+            if (tonumber(S.buyCount) or 0)<1 then shopInfo.Text="Isi dulu jumlah per nama" return end
+            shopOn,bought,fails=true,{},{}
+            shopB.Text="AUTO BELI: ON"
+            shopInfo.Text="Membeli..."
+            shopLoop()
+        end)
+        btn("DAFTAR NAMA BARANG",278,148,258,function()
+            local all=db()
+            if not all then shopInfo.Text="Data barang tidak terbaca" return end
+            local out={}
+            for _,cat in ipairs({"pets","gifts"}) do
+                for id,def in pairs(type(all[cat])=="table" and all[cat] or {}) do
+                    if type(def)=="table" then
+                        out[#out+1]=cat.." | "..tostring(def.name or id).." | "..tostring(id)
+                            .." | harga "..tostring(def.cost or "?")
+                    end
+                end
+            end
+            table.sort(out)
+            local ok=pcall(function() writefile("exaud_toko.txt",table.concat(out,"\n")) end)
+            shopInfo.Text=ok and (#out.." nama ditulis ke exaud_toko.txt (folder workspace)") or "Gagal menulis file"
+        end)
+        shopInfo=note("",190,C.amber,FN,10,48)
+        fp=farmPage
+
         if tostring(S.report or ""):match("^%s*%d+%s*$") then S.report="" scfg() end
         if S.hookOn and validUrl() then
             task.spawn(function()
