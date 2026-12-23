@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 31"
+local VERSION="Kaitun V1.0 Beta 32"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 31 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 32 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -7266,67 +7266,68 @@ local okCare,errCare=pcall(function()
         return same/math.max(a.n,b.n)
     end
 
+    -- Susunan asli (dari rekaman): Interiors.FurnitureFrenzyInterior::<id>
+    --   barang di gudang = model langsung di bawah interior
+    --   bayangan tujuan  = RoomN.Furniture.<id> dengan LocalTransparencyModifier 0.7
+    local function frenzyRoot()
+        local all=workspace:FindFirstChild("Interiors")
+        for _,o in ipairs(all and all:GetChildren() or {}) do
+            if o.Name:find("FurnitureFrenzyInterior",1,true) then return o end
+        end
+    end
+
+    -- ghost = sebagian besar bagian yang terlihat sedang dipudarkan game
+    local function faded(m)
+        local seen,soft=0,0
+        for _,p in ipairs(m:GetDescendants()) do
+            if p:IsA("BasePart") and (p.Transparency or 0)<0.98 then
+                seen=seen+1
+                if (p.LocalTransparencyModifier or 0)>0.5 then soft=soft+1 end
+            end
+        end
+        return seen>0 and soft/seen>=0.6
+    end
+
+    local function looks(m)
+        local n=0
+        for _,p in ipairs(m:GetDescendants()) do
+            if p:IsA("BasePart") then n=n+(p.Transparency or 0)+(p.LocalTransparencyModifier or 0) end
+        end
+        return n
+    end
+
+    local NOT_ITEM={Visual=true,Interactions=true,Depot=true,Doors=true,Plots=true,SpecialParts=true}
+
     local function frenzyScan()
-        local _,_,hrp=body()
-        local chars=otherPlayers()
-        if LP.Character then chars[#chars+1]=LP.Character end
-        local pallets,prompts,models={},{},{}
-        local taken={}
-        for _,o in ipairs(workspace:GetDescendants()) do
-            if o:IsA("ProximityPrompt") then
-                prompts[#prompts+1]=o
-            elseif o:IsA("BasePart") or o:IsA("Model") then
-                if o.Name:lower():find("pallet",1,true) then
-                    local p=posOf(o)
-                    if p then pallets[#pallets+1]=p end
-                    taken[o]=true
-                elseif o:IsA("Model") and not taken[o.Parent] then
-                    local skipIt=false
-                    for _,c in ipairs(chars) do
-                        if o==c then skipIt=true break end
-                        local ok,inside=pcall(function() return o:IsDescendantOf(c) end)
-                        if ok and inside then skipIt=true break end
+        local root=frenzyRoot()
+        local items,ghosts,prompts={},{},{}
+        local function entry(o)
+            if not o:IsA("Model") then return nil end
+            local p,sh=posOf(o),shape(o)
+            if p and sh.n>0 then return {o=o,pos=p,shape=sh} end
+        end
+        if root then
+            for _,o in ipairs(root:GetDescendants()) do
+                if o:IsA("ProximityPrompt") then prompts[#prompts+1]=o end
+            end
+            for _,o in ipairs(root:GetChildren()) do
+                if o.Name:match("^Room%d+$") then
+                    local furniture=o:FindFirstChild("Furniture")
+                    for _,f in ipairs(furniture and furniture:GetChildren() or {}) do
+                        local m=entry(f)
+                        if m and faded(f) then ghosts[#ghosts+1]=m end
                     end
-                    local ok,size=pcall(function() return o:GetExtentsSize() end)
-                    if ok and size and math.max(size.X,size.Y,size.Z)>20 then skipIt=true end
-                    local p=not skipIt and posOf(o)
-                    if p and (p-hrp.Position).Magnitude<300 then
-                        local sh=shape(o)
-                        if sh.n>0 then
-                            taken[o]=true
-                            models[#models+1]={o=o,pos=p,shape=sh}
-                        end
-                    end
-                else
-                    taken[o]=true
+                elseif not NOT_ITEM[o.Name] then
+                    local m=entry(o)
+                    if m then items[#items+1]=m end
                 end
             end
         end
-        local items,ghosts={},{}
-        for _,m in ipairs(models) do
-            if m.shape.ghost then
-                ghosts[#ghosts+1]=m
-            elseif m.shape.solid then
-                for _,p in ipairs(pallets) do
-                    if flat(m.pos,p)<5 and m.pos.Y-p.Y>-1 and m.pos.Y-p.Y<14 then
-                        items[#items+1]=m break
-                    end
-                end
-            end
-        end
-        round.items,round.ghosts,round.prompts,round.pallets=items,ghosts,prompts,pallets
-        if not round.dumped then
-            round.dumped=true
-            local out={"palet="..#pallets.." barang="..#items.." bayangan="..#ghosts.." prompt="..#prompts}
-            local function list(title,t,fn)
-                out[#out+1]="== "..title
-                for i=1,math.min(#t,60) do out[#out+1]=fn(t[i]) end
-            end
-            list("barang",items,function(m) return m.o:GetFullName() end)
-            list("bayangan",ghosts,function(m) return m.o:GetFullName() end)
-            list("prompt",prompts,function(p) return p:GetFullName() end)
-            list("tombol",visibleButtons(),guiPath)
-            pcall(function() writefile("exaud_frenzy_scan.txt",table.concat(out,"\n")) end)
+        round.items,round.ghosts,round.prompts=items,ghosts,prompts
+        local count=#items.."/"..#ghosts
+        if round.count~=count and not round.dumped then
+            round.dumped=#items>0 and #ghosts>0
+            round.count=count
             say("Frenzy: "..#items.." barang, "..#ghosts.." tempat terdeteksi")
         end
     end
@@ -7521,34 +7522,63 @@ local okCare,errCare=pcall(function()
             frenzyScan()
             round.nextScan=tick()+6
         end
-        local _,_,hrp=body()
+        local ch,hum,hrp=body()
+        -- pindah langsung: ruangan dibatasi dinding dan waktunya pendek
+        local function jump(pos)
+            hum.Sit=false
+            ch:PivotTo(CFrame.new(pos+Vector3.new(0,3,2)))
+            hrp.AssemblyLinearVelocity=Vector3.new(0,0,0)
+            task.wait(0.6)
+        end
+        local function note(text)
+            local R=round.rec
+            if not R or #R.out>=3000 then return end
+            local seen={}
+            local pg2=LP:FindFirstChild("PlayerGui")
+            for _,o in ipairs(pg2 and pg2:GetDescendants() or {}) do
+                if (o:IsA("TextLabel") or o:IsA("TextButton")) and o.Text=="E" and shownOnScreen(o,pg2) then
+                    local ok,n=pcall(function() return o:GetFullName() end)
+                    seen[#seen+1]=ok and n or o.Name
+                end
+            end
+            R.out[#R.out+1]="COBA "..text.." | tombol E: "..(#seen>0 and table.concat(seen,"; ") or "tidak ada")
+            R.dirty=true
+        end
         local held=round.held
         if not held then
+            -- hanya angkat barang yang punya bayangan berbentuk sama
             local best,bestD
             for _,m in ipairs(round.items) do
                 if m.o.Parent and tick()>=(round.skip[m.o] or 0) then
+                    local wanted=false
+                    for _,g in ipairs(round.ghosts) do
+                        if g.o.Parent and similar(m.shape,g.shape)>=0.6 then wanted=true break end
+                    end
                     local d=(m.pos-hrp.Position).Magnitude
-                    if not bestD or d<bestD then best,bestD=m,d end
+                    if wanted and (not bestD or d<bestD) then best,bestD=m,d end
                 end
             end
-            if not best then round.nextScan=0 return end
-            if not walkNear(best.pos) then round.skip[best.o]=tick()+30 return end
+            if not best then round.nextScan=math.min(round.nextScan or 0,tick()+1) return end
+            jump(best.pos)
+            local before=looks(best.o)
             local got=interact(vim,best.pos,function()
                 local p=best.o.Parent and posOf(best.o)
-                return not p or (p-best.pos).Magnitude>1.5
+                return not p or (p-best.pos).Magnitude>1.5 or math.abs(looks(best.o)-before)>0.5
             end)
+            note("AMBIL "..best.o.Name.." -> "..(got and "BERHASIL" or "GAGAL"))
             if got then
                 round.held={name=best.o.Name,shape=best.shape,tried={},fails=0}
-                round.nextScan=0 -- bayangan bisa baru muncul setelah diangkat
+                round.nextScan=0
+                say("Frenzy: angkat "..best.o.Name)
             else
-                round.skip[best.o]=tick()+30
+                round.skip[best.o]=tick()+20
             end
             return
         end
         local best,bestScore
         for _,m in ipairs(round.ghosts) do
-            if m.o.Parent and not held.tried[m.o] then
-                local match=similar(held.shape,m.shape)+(m.o.Name==held.name and 1 or 0)
+            local match=similar(held.shape,m.shape)
+            if m.o.Parent and match>=0.6 and not held.tried[m.o] then
                 local score=(m.pos-hrp.Position).Magnitude-match*1000
                 if not bestScore or score<bestScore then best,bestScore=m,score end
             end
@@ -7561,13 +7591,11 @@ local okCare,errCare=pcall(function()
             return
         end
         held.tried[best.o]=true
-        if not walkNear(best.pos) then return end
-        local before=frenzyScore()
+        jump(best.pos)
         local placed=interact(vim,best.pos,function()
-            local now=frenzyScore()
-            if before and now and now>before then return true end
-            return not best.o.Parent or shape(best.o).solid
+            return not best.o.Parent or not faded(best.o)
         end)
+        note("TARUH "..held.name.." -> "..(placed and "BERHASIL" or "GAGAL"))
         if placed then
             round.held=nil
             round.checked=round.checked+1
