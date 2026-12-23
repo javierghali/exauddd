@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 35"
+local VERSION="Kaitun V1.0 Beta 36"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 35 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 36 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -5899,6 +5899,78 @@ local okCare,errCare=pcall(function()
         return bpos,bfid,bblock,bobj
     end
 
+    local function worldPos(o)
+        local ok,p=pcall(function()
+            if o:IsA("Attachment") then return o.WorldPosition end
+            if o:IsA("BasePart") then return o.Position end
+            return o:GetPivot().Position
+        end)
+        return ok and p or nil
+    end
+
+    -- benda tempat tulisan / gelembung menempel
+    local function anchorOf(board)
+        local ok,t=pcall(function() return board.Adornee or board.Parent end)
+        return ok and t or nil
+    end
+
+    local function below(top)
+        local ok,l=pcall(function() return top:GetDescendants() end)
+        return ok and l or {}
+    end
+
+    local function places()
+        return {workspace,LP:FindFirstChild("PlayerGui")}
+    end
+
+    -- Doctor Heart dicari dari tulisan namanya (atau nama humanoid), bukan nama objek
+    local function doctorByName()
+        for _,top in pairs(places()) do
+            for _,o in ipairs(below(top)) do
+                local found,target
+                pcall(function()
+                    if o:IsA("TextLabel") then
+                        local t=tostring(o.Text):lower()
+                        if t=="doctor heart" or t=="dokter heart" then
+                            local board=o:FindFirstAncestorWhichIsA("BillboardGui")
+                            target=board and anchorOf(board)
+                        end
+                    elseif o:IsA("Humanoid") and tostring(o.DisplayName):lower()=="doctor heart" then
+                        target=o.Parent
+                    end
+                    found=target and worldPos(target)
+                end)
+                if found then return found,target end
+            end
+        end
+    end
+
+    -- gelembung tangan di dekat dokter (bukan milik pet / karakter sendiri)
+    local function pressBubbles(vim,pos)
+        local n=0
+        for _,top in pairs(places()) do
+            for _,o in ipairs(below(top)) do
+                pcall(function()
+                    if not (o:IsA("BillboardGui") and o.Enabled) then return end
+                    local target=anchorOf(o)
+                    local at=target and worldPos(target)
+                    if not at then return end
+                    local d=Vector3.new(at.X-pos.X,0,at.Z-pos.Z).Magnitude
+                    local mine=false
+                    pcall(function() mine=target:IsDescendantOf(LP.Character) end)
+                    if d>5 or mine then return end
+                    for _,b in ipairs(o:GetDescendants()) do
+                        if n<4 and b:IsA("GuiButton") and shownOnScreen(b,o) then
+                            pressButton(vim,b)
+                            n=n+1
+                        end
+                    end
+                end)
+            end
+        end
+        return n>0
+    end
+
     local function seenText(word)
         local pg2=LP:FindFirstChild("PlayerGui")
         for _,o in ipairs(pg2 and pg2:GetDescendants() or {}) do
@@ -5947,10 +6019,22 @@ local okCare,errCare=pcall(function()
 
     local function heal(id)
         enter(id,"Hospital","MainDoor")
-        local pos,fid,block,obj
+        local pos,fid,block,obj,face
         for i=1,10 do
-            pos,fid,block,obj=findDoctor()
-            if pos then break end
+            local at,target=doctorByName()
+            if at then
+                pos,obj=at,target
+                pcall(function() face=target.CFrame.LookVector end)
+                pcall(function() face=face or target:GetPivot().LookVector end)
+                -- titik pakai dipakai hanya kalau memang punya dokter ini
+                local p2,f2,b2=findDoctor()
+                if p2 and (p2-at).Magnitude<10 then fid,block=f2,b2 end
+                break
+            end
+            if i>=4 then
+                pos,fid,block,obj=findDoctor()
+                if pos then break end
+            end
             pause(id,1)
         end
         local ch,hum,hrp=body()
@@ -5968,7 +6052,16 @@ local okCare,errCare=pcall(function()
             -- langsung ke depan dokter, dari arah pintu
             local away=Vector3.new(start.X-pos.X,0,start.Z-pos.Z)
             local dir=away.Magnitude>0.5 and away.Unit or Vector3.new(0,0,1)
-            jump(Vector3.new(pos.X,start.Y,pos.Z)+dir*4)
+            if face then
+                local flat=Vector3.new(face.X,0,face.Z)
+                if flat.Magnitude>0.5 then dir=flat.Unit end
+            end
+            -- di depan meja, menghadap dokter (kamera ikut supaya ketukan tepat)
+            jump(Vector3.new(pos.X,start.Y,pos.Z)+dir*6)
+            pcall(function()
+                ch:PivotTo(CFrame.lookAt(hrp.Position,Vector3.new(pos.X,hrp.Position.Y,pos.Z)))
+                workspace.CurrentCamera.CFrame=CFrame.lookAt(hrp.Position+dir*6+Vector3.new(0,5,0),pos)
+            end)
         else
             say("Doctor tidak terbaca, maju dari pintu")
         end
@@ -5979,6 +6072,12 @@ local okCare,errCare=pcall(function()
         local tries,steps=0,0
         local function ask()
             local way=(tries-1)%4+1
+            -- cara utama: tekan gelembung tangan di atas dokter
+            if pos then
+                pressBubbles(vim,pos)
+                pause(id,1)
+                if healDialogOpen() then return end
+            end
             if way==1 then
                 press(vim,"Doctor Heart")
             elseif way==2 then
@@ -6017,7 +6116,7 @@ local okCare,errCare=pcall(function()
                 steps=steps+1
                 if pos then
                     local d=Vector3.new(pos.X-hrp.Position.X,0,pos.Z-hrp.Position.Z)
-                    if d.Magnitude>2.5 then jump(hrp.Position+d.Unit*2) end
+                    if d.Magnitude>3.5 then jump(hrp.Position+d.Unit*1.5) end
                 else
                     jump(start+Vector3.new(forward.X,0,forward.Z).Unit*(4*steps))
                 end
