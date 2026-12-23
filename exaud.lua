@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 33"
+local VERSION="Kaitun V1.0 Beta 34"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 33 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 34 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -7332,9 +7332,49 @@ local okCare,errCare=pcall(function()
         end
     end
 
+    local WORDS={take={"pick up","angkat","ambil"},put={"place","put ","taruh","letakkan","pasang"}}
+    local shownPrompts={}
+    pcall(function()
+        local PPS=game:GetService("ProximityPromptService")
+        PPS.PromptShown:Connect(function(p) shownPrompts[p]=true end)
+        PPS.PromptHidden:Connect(function(p) shownPrompts[p]=nil end)
+    end)
+
+    -- tombol "Pick Up Furniture" / "Place ..." yang sedang tampil di layar
+    local function actionLabel(kind)
+        local pg2=LP:FindFirstChild("PlayerGui")
+        for _,o in ipairs(pg2 and pg2:GetDescendants() or {}) do
+            if (o:IsA("TextLabel") or o:IsA("TextButton")) and type(o.Text)=="string" then
+                local t=o.Text:lower()
+                for _,w in ipairs(WORDS[kind] or {}) do
+                    if #t<40 and t:find(w,1,true)==1 and shownOnScreen(o,pg2) then
+                        local ours=false
+                        pcall(function() ours=o:IsDescendantOf(gui) end)
+                        if not ours then return o end
+                    end
+                end
+            end
+        end
+    end
+
+    -- tulisan yang menempel di dunia (Billboard) diketuk di posisi layarnya
+    local function tapLabel(vim,l)
+        local done=pcall(function()
+            local board=l:FindFirstAncestorWhichIsA("BillboardGui")
+            local target=board.Adornee or board.Parent
+            local v,on=workspace.CurrentCamera:WorldToViewportPoint(posOf(target))
+            assert(on and vim)
+            tap(vim,v.X,v.Y)
+        end)
+        if not done then pressLabel(vim,l) end
+    end
+
     local function promptNear(pos)
         local best,bestD
-        for _,p in ipairs(round.prompts or {}) do
+        local list={}
+        for p in pairs(shownPrompts) do list[#list+1]=p end
+        for _,p in ipairs(round.prompts or {}) do list[#list+1]=p end
+        for _,p in ipairs(list) do
             local at=p.Parent and posOf(p.Parent)
             if not at and p.Parent then
                 local ok,w=pcall(function() return p.Parent.WorldPosition end)
@@ -7349,7 +7389,7 @@ local okCare,errCare=pcall(function()
     end
 
     -- tiga cara menekan "E"; cara yang berhasil diingat
-    local function interact(vim,pos,done)
+    local function interact(vim,pos,done,kind)
         local ways={
             function()
                 local p=promptNear(pos)
@@ -7369,7 +7409,7 @@ local okCare,errCare=pcall(function()
                         and shownOnScreen(o,pg2) then
                         local ours=false
                         pcall(function() ours=o:IsDescendantOf(gui) end)
-                        if not ours then pressLabel(vim,o) return true end
+                        if not ours then tapLabel(vim,o) return true end
                     end
                 end
                 return false
@@ -7380,8 +7420,14 @@ local okCare,errCare=pcall(function()
                 task.wait(0.3)
                 vim:SendKeyEvent(false,Enum.KeyCode.E,false,game)
                 return true
+            end,
+            function()
+                local l=actionLabel(kind)
+                if not l then return false end
+                tapLabel(vim,l)
+                return true
             end}
-        local order={round.way or 1,1,2,3}
+        local order={round.way or 1,1,4,2,3}
         local tried={}
         for _,i in ipairs(order) do
             if not tried[i] then
@@ -7561,16 +7607,24 @@ local okCare,errCare=pcall(function()
             if not best then round.nextScan=math.min(round.nextScan or 0,tick()+1) return end
             jump(best.pos)
             local before=looks(best.o)
+            local function carried()
+                local ok,n=pcall(function() return #ch:GetDescendants() end)
+                return ok and n or 0
+            end
+            local parts=carried()
             local got=interact(vim,best.pos,function()
+                if carried()>parts then return true end
                 local p=best.o.Parent and posOf(best.o)
                 return not p or (p-best.pos).Magnitude>1.5 or math.abs(looks(best.o)-before)>0.5
-            end)
+            end,"take")
             note("AMBIL "..best.o.Name.." -> "..(got and "BERHASIL" or "GAGAL"))
             if got then
                 round.held={name=best.o.Name,shape=best.shape,tried={},fails=0}
                 round.nextScan=0
                 say("Frenzy: angkat "..best.o.Name)
             else
+                -- kadang sudah terangkat tapi tidak terbaca: tetap coba antar satu kali
+                round.held={name=best.o.Name,shape=best.shape,tried={},fails=2}
                 round.skip[best.o]=tick()+20
             end
             return
@@ -7591,10 +7645,18 @@ local okCare,errCare=pcall(function()
             return
         end
         held.tried[best.o]=true
-        jump(best.pos)
-        local placed=interact(vim,best.pos,function()
-            return not best.o.Parent or not faded(best.o)
-        end)
+        local score=frenzyScore()
+        local function done()
+            local now=frenzyScore()
+            return not best.o.Parent or not faded(best.o) or (score~=nil and now~=nil and now>score)
+        end
+        -- teleport ke bayangannya di dalam ruangan; geser kalau tombolnya belum muncul
+        local offsets={Vector3.new(0,0,0),Vector3.new(0,-2,-4),Vector3.new(4,-2,0),Vector3.new(-4,-2,0)}
+        for _,off in ipairs(offsets) do
+            jump(best.pos+off)
+            if done() or actionLabel("put") or promptNear(best.pos) then break end
+        end
+        local placed=done() or interact(vim,best.pos,done,"put")
         note("TARUH "..held.name.." -> "..(placed and "BERHASIL" or "GAGAL"))
         if placed then
             round.held=nil
