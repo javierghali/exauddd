@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 41"
+local VERSION="Kaitun V1.0 Beta 42"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 41 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 42 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -6353,6 +6353,19 @@ local okCare,errCare=pcall(function()
 
     local function chooser() return labelsWith("what your")[1] end
 
+    -- HP menulis "Tap to ...", tablet/keyboard menulis "Click to ..."
+    local function anyLabel(list)
+        for _,w in ipairs(list) do
+            local found=labelsWith(w)
+            if #found>0 then return found end
+        end
+        return {}
+    end
+    local function selectCards()
+        return anyLabel({"click to select","tap to select","klik untuk memilih","ketuk untuk memilih",
+            "klik untuk pilih","ketuk untuk pilih"})
+    end
+
     -- ketuk gelembung "?" (lewat nama, lalu lewat posisinya di layar)
     local function openChooser(id,vim)
         local icon=mysteryIcon()
@@ -6376,7 +6389,7 @@ local okCare,errCare=pcall(function()
         local part=pet:FindFirstChild("HumanoidRootPart") or pet.PrimaryPart
         if part then goTo(id,part.Position) end
         for attempt=1,4 do
-            if #labelsWith("tap to select")==0 and not chooser() then
+            if #selectCards()==0 and not chooser() then
                 if not findButton("BACK") then
                     pcall(fire,"AdoptAPI/FocusPet",pet)
                     if not press(vim,petName()) and vim then
@@ -6389,15 +6402,22 @@ local okCare,errCare=pcall(function()
                 if openChooser(id,vim) then say("Klik tanda tanya")
                 else say("Gelembung ? belum ketemu") end
             end
-            if chooser() and #labelsWith("tap to select")==0 then
-                pressLabel(vim,labelsWith("tap to start")[1] or chooser())
+            if chooser() and #selectCards()==0 then
+                pressLabel(vim,anyLabel({"click to start","tap to start","klik untuk mulai","ketuk untuk mulai"})[1]
+                    or chooser())
                 pause(id,2)
             end
-            local cards=labelsWith("tap to select")
+            local cards=selectCards()
             if #cards>0 then
-                pressLabel(vim,cards[math.random(1,#cards)])
+                local card=cards[math.random(1,#cards)]
+                pressLabel(vim,card)
                 say("Pilih kartu acak dari "..#cards)
                 pause(id,3)
+                if vim and #selectCards()>0 then
+                    -- ketukan tidak mempan: tekan tombol kartunya
+                    pressLabel(nil,card)
+                    pause(id,3)
+                end
                 if hasNeed("Mystery")==false then break end
             else
                 dumpButtons("percobaan "..attempt,visibleButtons(),out)
