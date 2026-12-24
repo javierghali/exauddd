@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 42"
+local VERSION="Kaitun V1.0 Beta 43"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 42 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 43 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -5867,36 +5867,46 @@ local okCare,errCare=pcall(function()
 
     -- Cari NPC Doctor, id furniture-nya, dan UseBlock
     local function findDoctor()
-        local root=workspace:FindFirstChild("Interiors") or workspace
         local bpos,bfid,bblock,bobj,brank
-        for _,o in ipairs(root:GetDescendants()) do
-            if o.Name:lower():find("doctor",1,true) and (o:IsA("Model") or o:IsA("BasePart")) then
-                local node,fid,holder=o,nil,o
-                while node and node~=root and not fid do
-                    fid=node.Name:match("/([^/]+)$")
-                    holder=node
-                    node=node.Parent
-                end
-                local block=holder:FindFirstChild("UseBlock",true)
-                if not block then
-                    local blocks=holder:FindFirstChild("UseBlocks",true)
-                    block=blocks and blocks:FindFirstChildWhichIsA("BasePart",true)
-                end
-                local pos
-                if block and block:IsA("BasePart") then pos=block.Position
-                else
-                    local ok,p=pcall(function() return o:GetPivot().Position end)
-                    pos=ok and p or nil
-                end
-                -- yang punya titik pakai / badan NPC didahulukan daripada papan atau hiasan
-                local rank=block and 3 or 1
-                pcall(function() if o:FindFirstChildWhichIsA("Humanoid",true) then rank=rank+1 end end)
-                if pos and (not brank or rank>brank) then
-                    bpos,bfid,bblock,bobj,brank=pos,fid,block,o,rank
+        local tops={}
+        local houses=workspace:FindFirstChild("HouseInteriors")
+        tops[#tops+1]=houses and houses:FindFirstChild("furniture")
+        for _,name in ipairs({"Interiors","InteriorsStreamed"}) do
+            local f=workspace:FindFirstChild(name)
+            if f then tops[#tops+1]=f end
+        end
+        for _,root in pairs(tops) do
+            for _,o in ipairs(root:GetDescendants()) do
+                local low=o.Name:lower()
+                if low:find("doctor",1,true) and (o:IsA("Model") or o:IsA("BasePart")) then
+                    local node,fid,holder,inHospital=o,nil,o,false
+                    while node and node~=root and not fid do
+                        fid=node.Name:match("/([^/]+)$")
+                        if node.Name:lower():find("hospital",1,true) then inHospital=true end
+                        holder=node
+                        node=node.Parent
+                    end
+                    local block=holder:FindFirstChild("UseBlock",true)
+                    if not block then
+                        local blocks=holder:FindFirstChild("UseBlocks",true)
+                        block=blocks and blocks:FindFirstChildWhichIsA("BasePart",true)
+                    end
+                    local npc=o:FindFirstChild("NPC")
+                    local body_=npc or o
+                    local ok,pos=pcall(function() return body_:GetPivot().Position end)
+                    if not ok or not pos then pos=block and block.Position or o.Position end
+                    -- perabot "Doctor" di Hospital = Doctor Heart; pin/hiasan hanya cadangan
+                    local rank=(low=="doctor" and o:IsA("Model")) and 10 or 0
+                    if inHospital then rank=rank+5 end
+                    if block then rank=rank+2 end
+                    if npc then rank=rank+1 end
+                    if pos and (not brank or rank>brank) then
+                        bpos,bfid,bblock,bobj,brank=pos,fid,block,body_,rank
+                    end
                 end
             end
         end
-        return bpos,bfid,bblock,bobj
+        return bpos,bfid,bblock,bobj,brank
     end
 
     local function worldPos(o)
@@ -5933,6 +5943,7 @@ local okCare,errCare=pcall(function()
                         local t=tostring(o.Text):gsub("<[^>]*>",""):lower():match("^%s*(.-)%s*$")
                         if L10N.is(t,"doctor heart",true) then
                             local board=o:FindFirstAncestorWhichIsA("BillboardGui")
+                                or o:FindFirstAncestorWhichIsA("SurfaceGui")
                             target=board and anchorOf(board)
                         end
                     elseif o:IsA("Humanoid") and L10N.is(tostring(o.DisplayName):lower(),"doctor heart",true) then
@@ -6022,20 +6033,27 @@ local okCare,errCare=pcall(function()
         enter(id,"Hospital","MainDoor")
         local pos,fid,block,obj,face
         for i=1,10 do
-            local at,target=doctorByName()
-            if at then
-                pos,obj=at,target
-                pcall(function() face=target.CFrame.LookVector end)
-                pcall(function() face=face or target:GetPivot().LookVector end)
-                -- titik pakai dipakai hanya kalau memang punya dokter ini
-                local p2,f2,b2=findDoctor()
-                if p2 and (p2-at).Magnitude<10 then fid,block=f2,b2 end
+            -- 1) perabot dokternya sendiri  2) papan nama  3) benda apa saja bernama doctor
+            local p2,f2,b2,o2,rank=findDoctor()
+            if p2 and rank>=10 then
+                pos,fid,block,obj=p2,f2,b2,o2
+                pcall(function() face=o2:GetPivot().LookVector end)
                 break
             end
-            if i>=4 then
-                pos,fid,block,obj=findDoctor()
-                if pos then break end
+            if i>=3 then
+                local at,target=doctorByName()
+                local near=false
+                pcall(function()
+                    local _,_,h=body()
+                    near=(at-h.Position).Magnitude<200
+                end)
+                if at and near then
+                    pos,obj=at,target
+                    pcall(function() face=target.CFrame.LookVector end)
+                    break
+                end
             end
+            if i>=5 and p2 then pos,fid,block,obj=p2,f2,b2,o2 break end
             pause(id,1)
         end
         local ch,hum,hrp=body()
@@ -6071,6 +6089,15 @@ local okCare,errCare=pcall(function()
         local wasVisible=root.Visible
         root.Visible=false
         local tries,steps=0,0
+        -- cara langsung: aktifkan perabot dokter dan jawab "Yes"
+        if fid and hasNeed("Sick")~=false then
+            say("Berobat lewat perabot dokter ("..fid..")")
+            pcall(invoke,"HousingAPI/ActivateInteriorFurniture",fid,block and block.Name or "UseBlock","Yes",LP.Character)
+            for i=1,6 do
+                if hasNeed("Sick")==false then break end
+                pause(id,1)
+            end
+        end
         local function ask()
             local way=(tries-1)%4+1
             -- cara utama: tekan gelembung tangan di atas dokter
