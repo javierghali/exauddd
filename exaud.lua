@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 43"
+local VERSION="Kaitun V1.0 Beta 44"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 43 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 44 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -6484,12 +6484,30 @@ local okCare,errCare=pcall(function()
         return false
     end
 
+    -- jalan / ride / stroller dikerjakan di luar rumah (di dalam terlalu sempit)
+    local function goOutside(id)
+        if place=="MainMap" and not findButton("Exit Home") then return end
+        say("Keluar dulu supaya tempatnya luas")
+        enter(id,"MainMap","Neighborhood/MainDoor")
+        if findButton("Exit Home") then
+            local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
+            local wasVisible=root.Visible
+            root.Visible=false
+            press(okV and vim or nil,"Exit Home")
+            root.Visible=wasVisible
+            pause(id,5)
+        end
+    end
+
     local function perform(id,need)
         if need=="Thirsty" then return thirsty(id) end
         if need=="Mystery" then return mystery(id) end
         if need=="Pet Me" then return petMe(id) end
         if need=="Sick" then return heal(id) end
-        if need=="Ride" then return ride(id) end
+        if need=="Ride" then
+            goOutside(id)
+            return ride(id)
+        end
         if need=="Bored" then
             local ok,result=pcall(useFurniture,id,need)
             if ok then return result end
@@ -6501,6 +6519,7 @@ local okCare,errCare=pcall(function()
         if FURNITURE[need] then return useFurniture(id,need) end
         if need=="Play" then return play(id) end
         if need=="Walk" then
+            goOutside(id)
             say("Jalan bersama pet")
             return wander(id,need,90,14)
         end
