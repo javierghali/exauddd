@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 38"
+local VERSION="Kaitun V1.0 Beta 39"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 38 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 39 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -7697,7 +7697,8 @@ local okCare,errCare=pcall(function()
             function()
                 if not vim then return false end
                 vim:SendKeyEvent(true,Enum.KeyCode.E,false,game)
-                task.wait(0.3)
+                local p=promptNear(pos)
+                task.wait(math.max(0.3,((p and p.HoldDuration) or 0)+0.2))
                 vim:SendKeyEvent(false,Enum.KeyCode.E,false,game)
                 return true
             end,
@@ -7870,7 +7871,20 @@ local okCare,errCare=pcall(function()
             R.out[#R.out+1]="COBA "..text.." | tombol E: "..(#seen>0 and table.concat(seen,"; ") or "tidak ada")
             R.dirty=true
         end
+        local function carried()
+            local ok,n=pcall(function() return #ch:GetDescendants() end)
+            return ok and n or 0
+        end
         local held=round.held
+        -- masih membawa barang? nil = tidak bisa dibaca
+        local function carrying()
+            if held.sigChar then return carried()>held.base end
+            if held.sigObj then
+                local p=held.o.Parent and posOf(held.o)
+                return p~=nil and (p-hrp.Position).Magnitude<10
+            end
+            return nil
+        end
         if not held then
             -- hanya angkat barang yang punya bayangan berbentuk sama
             local best,bestD
@@ -7887,10 +7901,6 @@ local okCare,errCare=pcall(function()
             if not best then round.nextScan=math.min(round.nextScan or 0,tick()+1) return end
             jump(best.pos)
             local before=looks(best.o)
-            local function carried()
-                local ok,n=pcall(function() return #ch:GetDescendants() end)
-                return ok and n or 0
-            end
             local parts=carried()
             local got=interact(vim,best.pos,function()
                 if carried()>parts then return true end
@@ -7899,12 +7909,12 @@ local okCare,errCare=pcall(function()
             end,"take")
             note("AMBIL "..best.o.Name.." -> "..(got and "BERHASIL" or "GAGAL"))
             if got then
-                round.held={name=best.o.Name,shape=best.shape,tried={},fails=0}
+                round.held={name=best.o.Name,shape=best.shape,tried={},fails=0,o=best.o,base=parts}
                 round.nextScan=0
                 say("Frenzy: angkat "..best.o.Name)
             else
                 -- kadang sudah terangkat tapi tidak terbaca: tetap coba antar satu kali
-                round.held={name=best.o.Name,shape=best.shape,tried={},fails=2}
+                round.held={name=best.o.Name,shape=best.shape,tried={},fails=2,o=best.o,base=parts}
                 round.skip[best.o]=tick()+20
             end
             return
@@ -7912,7 +7922,7 @@ local okCare,errCare=pcall(function()
         local best,bestScore
         for _,m in ipairs(round.ghosts) do
             local match=similar(held.shape,m.shape)
-            if m.o.Parent and match>=0.6 and not held.tried[m.o] then
+            if m.o.Parent and match>=0.6 and not held.tried[m.o] and faded(m.o) then
                 local score=(m.pos-hrp.Position).Magnitude-match*1000
                 if not bestScore or score<bestScore then best,bestScore=m,score end
             end
@@ -7920,23 +7930,54 @@ local okCare,errCare=pcall(function()
         if not best then
             held.tried={}
             held.fails=held.fails+1
-            if held.fails>=3 then round.held=nil end
+            -- selama masih terbaca dibawa, jangan pindah ke barang lain
+            if held.fails>=3 and carrying()~=true then round.held=nil end
             round.nextScan=0
             return
         end
         held.tried[best.o]=true
-        local score=frenzyScore()
+        -- teleport SEKALI ke bayangannya, lalu diam di situ sambil menekan E
+        local function aim()
+            pcall(function()
+                workspace.CurrentCamera.CFrame=CFrame.lookAt(best.pos+Vector3.new(0,9,7),best.pos)
+            end)
+        end
+        jump(best.pos)
+        aim()
+        -- kenali sekali bagaimana barang yang dibawa terbaca (skor tidak dipakai: itu skor tim)
+        if held.sigChar==nil and held.o then
+            held.sigChar=carried()>held.base
+            local p=held.o.Parent and posOf(held.o)
+            held.sigObj=p~=nil and (p-hrp.Position).Magnitude<10
+        end
         local function done()
-            local now=frenzyScore()
-            return not best.o.Parent or not faded(best.o) or (score~=nil and now~=nil and now>score)
+            local c=carrying()
+            if c~=nil then return not c end
+            return not best.o.Parent or not faded(best.o)
         end
-        -- teleport ke bayangannya di dalam ruangan; geser kalau tombolnya belum muncul
-        local offsets={Vector3.new(0,0,0),Vector3.new(0,-2,-4),Vector3.new(4,-2,0),Vector3.new(-4,-2,0)}
-        for _,off in ipairs(offsets) do
-            jump(best.pos+off)
-            if done() or actionLabel("put") or promptNear(best.pos) then break end
+        local function ready()
+            return actionLabel("put") or promptNear(best.pos) or promptNear(hrp.Position)
         end
-        local placed=done() or interact(vim,best.pos,done,"put")
+        local function waitPrompt()
+            for _=1,4 do
+                if ready() then return true end
+                task.wait(0.3)
+            end
+            return false
+        end
+        if not waitPrompt() then
+            -- tombol belum muncul sama sekali: geser satu kali saja
+            jump(best.pos+Vector3.new(0,-2,-4))
+            aim()
+            waitPrompt()
+        end
+        local at=ready() and promptNear(best.pos) and best.pos or hrp.Position
+        local placed=done() or interact(vim,at,done,"put") or interact(vim,at,done,"put")
+        if not placed and carrying()==true and not faded(best.o) then
+            -- bayangan sudah penuh tapi masih terbaca dibawa: kalau berulang, tanda bacanya salah
+            held.odd=(held.odd or 0)+1
+            if held.odd>=2 then held.sigChar,held.sigObj=false,false end
+        end
         note("TARUH "..held.name.." -> "..(placed and "BERHASIL" or "GAGAL"))
         if placed then
             round.held=nil
