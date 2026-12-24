@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 45"
+local VERSION="Kaitun V1.0 Beta 46"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 45 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 46 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -8272,6 +8272,7 @@ local okCare,errCare=pcall(function()
                 local ok,e=pcall(checkCard)
                 if not ok then say("Tombol DONE error: "..tostring(e)) return end
                 pcall(checkNotice)
+                if Farm.notice then pcall(Farm.notice) end
                 task.wait(1)
             end
         end
@@ -8569,6 +8570,24 @@ local okCare,errCare=pcall(function()
                 and findButton("Yes")~=nil
         end
 
+        -- "Race again?" muncul setelah balapan selesai (atau saat bicara lagi ke NPC)
+        local function againDialog()
+            return screenText({"race again","balapan lagi","balap lagi"}) and findButton("Yes")~=nil
+        end
+        local function answer(word)
+            local ok,vim=pcall(function() return game:GetService("VirtualInputManager") end)
+            local shown=root.Visible
+            root.Visible=false
+            local done_=press(ok and vim or nil,word)
+            root.Visible=shown
+            return done_
+        end
+        Farm.notice=function()
+            if rinkOn and not racing and not recording and againDialog() then
+                if answer("No") then say("Race: tidak ulang, lanjut task") end
+            end
+        end
+
         local function spot()
             local v=Config.care_spots.Rink
             if type(v)=="table" and type(v.abs)=="table" then
@@ -8747,7 +8766,7 @@ local okCare,errCare=pcall(function()
             local asked=false
             for i=1,6 do
                 if not going() then break end
-                if readyDialog() then asked=true break end
+                if readyDialog() or againDialog() then asked=true break end
                 for _,p in ipairs(below(workspace)) do
                     pcall(function()
                         if p:IsA("ProximityPrompt") and p.Enabled and (at(p.Parent)-hrp.Position).Magnitude<20 then
@@ -8757,7 +8776,7 @@ local okCare,errCare=pcall(function()
                     end)
                 end
                 task.wait(1)
-                if readyDialog() then asked=true break end
+                if readyDialog() or againDialog() then asked=true break end
                 if vim then
                     pcall(function()
                         vim:SendKeyEvent(true,Enum.KeyCode.E,false,game)
@@ -8767,7 +8786,7 @@ local okCare,errCare=pcall(function()
                 end
                 task.wait(2)
             end
-            if not asked and not readyDialog() then
+            if not asked and not readyDialog() and not againDialog() then
                 root.Visible=shown
                 say("Race: pertanyaan balapan tidak muncul")
                 return
@@ -8777,13 +8796,30 @@ local okCare,errCare=pcall(function()
             root.Visible=shown
             task.wait(4)
             local route=loadRoute()
+            -- berhenti jalan begitu "Race again?" muncul (balapan sudah selesai)
+            local nextLook,over=0,false
+            local function running()
+                if not over and tick()>=nextLook then
+                    nextLook=tick()+1
+                    over=againDialog()
+                end
+                return not over and going()
+            end
             if #route>2 then
                 say("Race: mulai, ikuti rute rekaman ("..#route.." titik)")
-                followRoute(route,going)
+                followRoute(route,running)
             else
                 say("Race: mulai, ikuti cincin kuning")
-                local n=followRings(going)
-                if n==0 then say("Race: cincin tidak terbaca, rekam rutenya dulu (REKAM RUTE)") return end
+                local n=followRings(running)
+                if n==0 and not over then say("Race: cincin tidak terbaca, rekam rutenya dulu (REKAM RUTE)") return end
+            end
+            for i=1,8 do
+                if againDialog() then
+                    answer("No")
+                    say("Race: tidak ulang, lanjut task")
+                    break
+                end
+                task.wait(1)
             end
             task.wait(2)
             takePile(going)
