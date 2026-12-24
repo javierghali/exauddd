@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 40"
+local VERSION="Kaitun V1.0 Beta 41"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 40 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 41 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -8423,19 +8423,309 @@ local okCare,errCare=pcall(function()
             end
         end
 
-        -- ---------- RINK ----------
-        local rinkOn,nextRink=false,0
+        -- ---------- RINK RACE ----------
+        local rinkOn,nextRink,racing,recording=false,0,false,false
+        local Race={}
+
+        local function flat(a,b) return Vector3.new(a.X-b.X,0,a.Z-b.Z).Magnitude end
+        local function below(top)
+            local ok,l=pcall(function() return top:GetDescendants() end)
+            return ok and l or {}
+        end
+        local function at(o)
+            local ok,p=pcall(function()
+                if o:IsA("BillboardGui") then o=o.Adornee or o.Parent end
+                if o:IsA("SurfaceGui") then o=o.Adornee or o.Parent end
+                if o:IsA("Attachment") then return o.WorldPosition end
+                if o:IsA("BasePart") then return o.Position end
+                return o:GetPivot().Position
+            end)
+            return ok and p or nil
+        end
+        -- tulisan di dunia (papan / tulisan melayang) yang mengandung salah satu kata
+        local function worldText(list)
+            for _,top in pairs({workspace,LP:FindFirstChild("PlayerGui")}) do
+                for _,o in ipairs(below(top)) do
+                    local p
+                    pcall(function()
+                        if not o:IsA("TextLabel") then return end
+                        local t=tostring(o.Text):lower()
+                        for _,w in ipairs(list) do
+                            if t:find(w,1,true) then
+                                local board=o:FindFirstAncestorWhichIsA("BillboardGui")
+                                    or o:FindFirstAncestorWhichIsA("SurfaceGui")
+                                if board then p=at(board) end
+                                return
+                            end
+                        end
+                    end)
+                    if p then return p end
+                end
+            end
+        end
+        local function screenText(list)
+            local pg2=LP:FindFirstChild("PlayerGui")
+            for _,o in ipairs(pg2 and below(pg2) or {}) do
+                local hit=false
+                pcall(function()
+                    if not o:IsA("TextLabel") or o:IsDescendantOf(gui) then return end
+                    local t=tostring(o.Text):lower()
+                    for _,w in ipairs(list) do
+                        if t:find(w,1,true) and shownOnScreen(o,pg2) then hit=true end
+                    end
+                end)
+                if hit then return true end
+            end
+            return false
+        end
+        local function readyDialog()
+            return screenText({"ready to race","siap balap","siap untuk balap","to race?","balapan?"})
+                and findButton("Yes")~=nil
+        end
+
+        local function spot()
+            local v=Config.care_spots.Rink
+            if type(v)=="table" and type(v.abs)=="table" then
+                return Vector3.new(v.abs[1],v.abs[2],v.abs[3])
+            end
+        end
+        local function place_(to)
+            local ch,hum,hrp=body()
+            hum.Sit=false
+            ch:PivotTo(CFrame.new(to))
+            hrp.AssemblyLinearVelocity=Vector3.new(0,0,0)
+        end
+
+        -- jalan ke satu titik; jatuh atau tergelincir diteruskan, macet lama dipindahkan
+        local function moveTo(goal,going,near)
+            local _,hum,hrp=body()
+            local last,lastMove,best=0,tick(),flat(hrp.Position,goal)
+            while going() do
+                local d=flat(hrp.Position,goal)
+                if d<=(near or 6) then return true end
+                if d<best-2 then best,lastMove=d,tick() end
+                if tick()>=last then
+                    last=tick()+0.4
+                    pcall(function()
+                        local st=hum:GetState()
+                        if st==Enum.HumanoidStateType.FallingDown or st==Enum.HumanoidStateType.Ragdoll
+                            or hum.PlatformStand or hum.Sit then
+                            hum.PlatformStand=false
+                            hum.Sit=false
+                            hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+                            lastMove=tick()
+                        end
+                    end)
+                    if goal.Y>hrp.Position.Y+3 then hum.Jump=true end
+                    hum:MoveTo(goal)
+                end
+                if tick()-lastMove>5 or hrp.Position.Y<goal.Y-25 then
+                    place_(goal+Vector3.new(0,3,0))
+                    task.wait(0.5)
+                    return true
+                end
+                task.wait(0.1)
+            end
+            return false
+        end
+
+        -- cincin kuning = titik lewat berikutnya (beberapa potongan kuning dalam satu grup)
+        local function yellowRing(used)
+            local _,_,hrp=body()
+            local groups={}
+            for _,o in ipairs(below(workspace)) do
+                pcall(function()
+                    if not o:IsA("BasePart") or o.Transparency>0.8 then return end
+                    local c=o.Color
+                    if not (c.R>0.85 and c.G>0.7 and c.B<0.4) then return end
+                    local key=o.Parent or o
+                    local g=groups[key]
+                    if not g then
+                        g={n=0,x=0,y=0,z=0}
+                        local n=(tostring(o.Name).." "..tostring(key.Name)):lower()
+                        g.named=n:find("ring",1,true) or n:find("checkpoint",1,true)
+                        groups[key]=g
+                    end
+                    local p=o.Position
+                    g.n,g.x,g.y,g.z=g.n+1,g.x+p.X,g.y+p.Y,g.z+p.Z
+                end)
+            end
+            local best,bestD
+            for _,g in pairs(groups) do
+                if g.named or (g.n>=4 and g.n<=16) then
+                    local p=Vector3.new(g.x/g.n,g.y/g.n,g.z/g.n)
+                    local mark=math.floor(p.X/6)..":"..math.floor(p.Z/6)
+                    local d=flat(p,hrp.Position)
+                    if not used[mark] and d<600 and (not bestD or d<bestD) then
+                        best,bestD={mark=mark,pos=p},d
+                    end
+                end
+            end
+            return best
+        end
+
+        local function followRoute(route,going)
+            local _,_,hrp=body()
+            local i=1
+            for k=1,math.min(10,#route) do
+                if flat(hrp.Position,route[k])<flat(hrp.Position,route[i]) then i=k end
+            end
+            while i<=#route and going() do
+                moveTo(route[i],going,i==#route and 4 or 7)
+                -- kalau sudah meluncur melewati beberapa titik, lompati
+                local nextI=i+1
+                for k=i+2,math.min(#route,i+5) do
+                    if flat(hrp.Position,route[k])<6 then nextI=k end
+                end
+                i=nextI
+            end
+        end
+
+        local function followRings(going)
+            local used,miss,count={},tick(),0
+            local stopAt=tick()+180
+            while going() and tick()<stopAt do
+                local ring=yellowRing(used)
+                if ring then
+                    local _,_,h=body()
+                    moveTo(Vector3.new(ring.pos.X,h.Position.Y,ring.pos.Z),going,4)
+                    used[ring.mark]=true
+                    count,miss=count+1,tick()
+                else
+                    if tick()-miss>5 then break end
+                    task.wait(0.3)
+                end
+            end
+            local finish=worldText({"finish","garis akhir"})
+            if finish and going() then
+                local _,_,hrp=body()
+                moveTo(Vector3.new(finish.X,hrp.Position.Y,finish.Z),going,3)
+            end
+            return count
+        end
+
+        local function loadRoute()
+            local out={}
+            for _,v in ipairs(type(Config.care_spots.Race)=="table" and Config.care_spots.Race or {}) do
+                out[#out+1]=Vector3.new(v[1],v[2],v[3])
+            end
+            return out
+        end
+
+        -- injak tumpukan "GINGERBREAD TO COLLECT"
+        local function takePile(going)
+            local pile
+            for i=1,10 do
+                pile=worldText({"to collect","dikumpulkan","untuk diambil"})
+                if pile or not going() then break end
+                task.wait(0.5)
+            end
+            if not pile then return end
+            local _,_,hrp=body()
+            moveTo(Vector3.new(pile.X,hrp.Position.Y,pile.Z),going,2)
+            task.wait(1)
+            for _,o in ipairs(below(workspace)) do
+                pcall(function()
+                    if o:IsA("TouchTransmitter") and o.Parent and flat(o.Parent.Position,pile)<12
+                        and firetouchinterest then
+                        local _,_,h=body()
+                        firetouchinterest(h,o.Parent,0)
+                        firetouchinterest(h,o.Parent,1)
+                    end
+                end)
+            end
+            task.wait(2)
+        end
+
+        function Race.run(id)
+            local function going()
+                return gui.Parent~=nil and (id==nil or alive(id))
+            end
+            local start=spot() or worldText({"start a race","mulai balapan","memulai balapan"})
+            if not start then
+                pcall(function() enter(id,"MainMap","Neighborhood/MainDoor") end)
+                start=spot() or worldText({"start a race","mulai balapan","memulai balapan"})
+            end
+            if not start then say("Race: titik start belum ada, berdiri di depan NPC lalu tekan SIMPAN START") return end
+            local _,_,hrp=body()
+            if flat(hrp.Position,start)>250 or math.abs(hrp.Position.Y-start.Y)>60 then
+                pcall(function() enter(id,"MainMap","Neighborhood/MainDoor") end)
+            end
+            say("Race: ke titik start")
+            place_(start+Vector3.new(0,3,0))
+            task.wait(2)
+            local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
+            if not okV then vim=nil end
+            local shown=root.Visible
+            root.Visible=false
+            local asked=false
+            for i=1,6 do
+                if not going() then break end
+                if readyDialog() then asked=true break end
+                for _,p in ipairs(below(workspace)) do
+                    pcall(function()
+                        if p:IsA("ProximityPrompt") and p.Enabled and (at(p.Parent)-hrp.Position).Magnitude<20 then
+                            if fireproximityprompt then fireproximityprompt(p)
+                            else p:InputHoldBegin() task.wait((p.HoldDuration or 0)+0.15) p:InputHoldEnd() end
+                        end
+                    end)
+                end
+                task.wait(1)
+                if readyDialog() then asked=true break end
+                if vim then
+                    pcall(function()
+                        vim:SendKeyEvent(true,Enum.KeyCode.E,false,game)
+                        task.wait(0.4)
+                        vim:SendKeyEvent(false,Enum.KeyCode.E,false,game)
+                    end)
+                end
+                task.wait(2)
+            end
+            if not asked and not readyDialog() then
+                root.Visible=shown
+                say("Race: pertanyaan balapan tidak muncul")
+                return
+            end
+            local before=balance()
+            press(vim,"Yes")
+            root.Visible=shown
+            task.wait(4)
+            local route=loadRoute()
+            if #route>2 then
+                say("Race: mulai, ikuti rute rekaman ("..#route.." titik)")
+                followRoute(route,going)
+            else
+                say("Race: mulai, ikuti cincin kuning")
+                local n=followRings(going)
+                if n==0 then say("Race: cincin tidak terbaca, rekam rutenya dulu (REKAM RUTE)") return end
+            end
+            task.wait(2)
+            takePile(going)
+            local after=balance()
+            if before and after and after>before then
+                say("Race: selesai, +"..(after-before).." gingerbread")
+            else
+                say("Race: selesai, saldo belum naik")
+            end
+        end
+
+        local function raceSafe(id)
+            if racing or recording then return end
+            racing=true
+            local ok,e=pcall(Race.run,id)
+            racing=false
+            root.Visible=true
+            if not ok then
+                if tostring(e)=="STOP" then error("STOP",0) end
+                say("Race: gagal, "..tostring(e))
+            end
+        end
+
         Farm.idle=function(id)
             feed(id)
             if rinkOn and tick()>=nextRink then
                 nextRink=tick()+600
-                if not savedSpot("Rink") then say("Berdiri di ice rink lalu tekan SIMPAN RINK") return end
-                say("Ke ice rink ambil gingerbread")
-                goSpot(id,"Rink")
-                for i=1,4 do
-                    collect(id)
-                    pause(id,2)
-                end
+                raceSafe(id)
             end
         end
 
@@ -8564,7 +8854,7 @@ local okCare,errCare=pcall(function()
 
         local DONE_={"^Event: %+","^Pet Pen: pet full grown diganti","^Pet Pen: slot kosong diisi",
             "^Pet Pen: pet terlarang dikeluarkan","^Auto fuse: 4","^Age potion terpakai","^Farm: memakai",
-            "^Pet diambil","^Beli: ","^Buka box: "}
+            "^Pet diambil","^Beli: ","^Buka box: ","^Race: "}
         Farm.note=function(msg)
             if not hookOn then return end
             for _,p in ipairs(DONE_) do
@@ -8742,25 +9032,65 @@ local okCare,errCare=pcall(function()
         field("url","Link webhook Discord",170,400,366)
         if tostring(S.report or ""):match("^%s*%d+%s*$") then S.report="" end
         field("report","Pet yang dilaporkan (kosong = semua pet baru)",14,436,522)
-        local rinkB
-        rinkB=btn("RINK 10 MENIT: OFF",14,472,258,function()
+        local rinkB,recB
+        rinkB=btn("BALAP 10 MENIT: OFF",14,472,258,function()
             rinkOn=not rinkOn
             nextRink=0
-            rinkB.Text="RINK 10 MENIT: "..(rinkOn and "ON" or "OFF")
-            info.Text=rinkOn and "Butuh Auto Care aktif dan titik rink tersimpan." or ""
+            rinkB.Text="BALAP 10 MENIT: "..(rinkOn and "ON" or "OFF")
+            info.Text=rinkOn and "Jalan saat Auto Care aktif dan tidak ada need." or ""
         end)
-        btn("SIMPAN RINK (berdiri di sana)",278,472,258,function()
+        btn("SIMPAN START (di depan NPC)",278,472,258,function()
             local ok,e=pcall(function()
                 local _,_,hrp=body()
-                local area,origin=currentArea()
-                if not area then error("Area tidak terbaca",0) end
-                local d=hrp.Position-origin
-                Config.care_spots.Rink={area=area,off={d.X,d.Y,d.Z}}
+                local p=hrp.Position
+                Config.care_spots.Rink={abs={p.X,p.Y,p.Z}}
                 scfg()
             end)
-            info.Text=ok and "Titik rink disimpan." or tostring(e)
+            info.Text=ok and "Titik start disimpan." or tostring(e)
         end)
-        info=note("",510,C.amber,FN,10,30)
+        recB=btn("REKAM RUTE",14,508,258,function()
+            if recording then
+                recording=false
+                recB.Text="REKAM RUTE"
+                return
+            end
+            if racing then info.Text="Sedang balapan, tunggu selesai" return end
+            recording=true
+            recB.Text="SELESAI REKAM"
+            info.Text="Balapan manual sampai FINISH, lalu tekan SELESAI REKAM"
+            task.spawn(function()
+                local points,asked={},false
+                while recording and gui.Parent do
+                    pcall(function()
+                        -- rute dimulai setelah menjawab "Ready to race?"
+                        if readyDialog() then
+                            asked=true
+                            points={}
+                            return
+                        end
+                        local _,_,hrp=body()
+                        local p=hrp.Position
+                        local last=points[#points]
+                        if #points<600 and (not last or (Vector3.new(last[1],last[2],last[3])-p).Magnitude>5) then
+                            points[#points+1]={p.X,p.Y,p.Z}
+                        end
+                    end)
+                    task.wait(0.2)
+                end
+                if #points>2 then
+                    Config.care_spots.Race=points
+                    scfg()
+                    info.Text="Rute disimpan: "..#points.." titik"..(asked and "" or " (dialog balapan tidak terlihat)")
+                else
+                    info.Text="Rute terlalu pendek, tidak disimpan"
+                end
+            end)
+        end)
+        btn("BALAP SEKARANG",278,508,258,function()
+            if racing or recording then return end
+            task.spawn(function() pcall(raceSafe,nil) end)
+        end)
+        info=note("",546,C.amber,FN,10,30)
         -- ---------- TEKS GAME ----------
         -- matikan terjemahan otomatis Roblox supaya teks tampil dalam bahasa asli (Inggris)
         if S.english==nil then S.english=true end
