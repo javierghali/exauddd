@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 39"
+local VERSION="Kaitun V1.0 Beta 40"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 39 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 40 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -8564,7 +8564,7 @@ local okCare,errCare=pcall(function()
 
         local DONE_={"^Event: %+","^Pet Pen: pet full grown diganti","^Pet Pen: slot kosong diisi",
             "^Pet Pen: pet terlarang dikeluarkan","^Auto fuse: 4","^Age potion terpakai","^Farm: memakai",
-            "^Pet diambil","^Beli: "}
+            "^Pet diambil","^Beli: ","^Buka box: "}
         Farm.note=function(msg)
             if not hookOn then return end
             for _,p in ipairs(DONE_) do
@@ -8932,6 +8932,159 @@ local okCare,errCare=pcall(function()
             shopInfo.Text=ok and (#out.." nama ditulis ke exaud_toko.txt (folder workspace)") or "Gagal menulis file"
         end)
         shopInfo=note("",190,C.amber,FN,10,48)
+
+        -- ---------- AUTO BUKA BOX ----------
+        local openOn,opening=false,false
+        local openB,openInfo
+        local opened,openFail={},{}
+
+        local function stillHave(cat,uid)
+            local d=me()
+            local group=d and d.inventory and d.inventory[cat]
+            if type(group)~="table" then return true end -- tidak terbaca: jangan dianggap terbuka
+            for key,item in pairs(group) do
+                if key==uid or (type(item)=="table" and item.unique==uid) then return true end
+            end
+            return false
+        end
+        local function oneOf(cat,id)
+            local d=me()
+            local group=d and d.inventory and d.inventory[cat]
+            for key,item in pairs(type(group)=="table" and group or {}) do
+                if type(item)=="table" and (item.id==id or item.kind==id) then return item.unique or key end
+            end
+        end
+        local function stopOpen(why)
+            openOn=false
+            openB.Text="AUTO BUKA BOX: OFF"
+            openInfo.Text=why
+            say("Auto buka box berhenti: "..why)
+        end
+
+        -- dialog "yakin ingin menggunakan <box>?" (bukan dialog beli atau teleport)
+        local function useDialog(name)
+            local pg2=LP:FindFirstChild("PlayerGui")
+            for _,o in ipairs(pg2 and pg2:GetDescendants() or {}) do
+                if (o:IsA("TextLabel") or o:IsA("TextButton")) and type(o.Text)=="string" then
+                    local t=o.Text:lower()
+                    if t:find(name,1,true) and (t:find("menggunakan",1,true) or t:find("use ",1,true)
+                        or t:find("open",1,true) or t:find("buka",1,true)) and shownOnScreen(o,pg2) then
+                        local ours=false
+                        pcall(function() ours=o:IsDescendantOf(gui) end)
+                        if not ours then return findButton("Yes")~=nil end
+                    end
+                end
+            end
+            return false
+        end
+
+        local function openOne(cat,id,def,uid)
+            local name=tostring(def.name or id):lower()
+            local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
+            if not okV then vim=nil end
+            pcall(function() invoke("ToolAPI/Equip",uid,{}) end)
+            task.wait(1.5)
+            local function gone() return not stillHave(cat,uid) end
+            local function confirm()
+                if useDialog(name) then
+                    press(vim,"Yes")
+                    task.wait(3)
+                end
+                return gone()
+            end
+            local ways={
+                -- pakai barang yang dipegang: ketuk layar, lalu Yes
+                function()
+                    pcall(function()
+                        local v=workspace.CurrentCamera.ViewportSize
+                        if vim then tap(vim,v.X*0.5,v.Y*0.4) end
+                    end)
+                    pcall(function() LP.Character:FindFirstChildOfClass("Tool"):Activate() end)
+                end,
+                function()
+                    invoke("ToolAPI/ServerUseTool",uid,"START")
+                    task.wait(0.5)
+                    invoke("ToolAPI/ServerUseTool",uid,"END")
+                end,
+                function() remote("LootBoxAPI/ExchangeItemForReward"):InvokeServer(id,uid) end,
+                function() remote("ShopAPI/OpenGift"):InvokeServer(uid) end,
+            }
+            local shown=root.Visible
+            root.Visible=false -- supaya ketukan tidak kena jendela script
+            local done=confirm()
+            for _,way in ipairs(ways) do
+                if done or not openOn then break end
+                pcall(way)
+                task.wait(1.5)
+                done=confirm()
+            end
+            root.Visible=shown
+            if done then
+                -- tutup layar hadiah kalau ada
+                for _,w in ipairs({"DONE","NICE!"}) do
+                    if findButton(w) then press(vim,w) end
+                end
+            else
+                pcall(function() invoke("ToolAPI/Unequip",uid,{}) end)
+            end
+            return done
+        end
+
+        local function openNext()
+            local limit=tonumber(S.openCount)
+            for _,word in ipairs(words("openList")) do
+                if (opened[word] or 0)<limit and (openFail[word] or 0)<3 then
+                    local cat,id,def=find(word)
+                    local uid=cat and oneOf(cat,id)
+                    if not uid then
+                        openFail[word]=3
+                        say("Auto buka box: \""..word.."\" "..(cat and "tidak ada di tas" or "tidak ditemukan"))
+                    elseif openOne(cat,id,def,uid) then
+                        opened[word]=(opened[word] or 0)+1
+                        openFail[word]=0
+                        local msg="Buka box: "..tostring(def.name or id).." ("..opened[word].."/"..limit..")"
+                        say(msg)
+                        openInfo.Text=msg
+                    elseif openOn then
+                        openFail[word]=(openFail[word] or 0)+1
+                        openInfo.Text="Gagal membuka "..word
+                        say("Auto buka box gagal: "..word)
+                    end
+                    return
+                end
+            end
+            stopOpen("Selesai, box habis, atau gagal dibuka")
+        end
+
+        local function openLoop()
+            if opening then return end
+            opening=true
+            task.spawn(function()
+                while gui.Parent and openOn do
+                    if not atRunning and not mimicsBusy and gts()==nil then
+                        local ok,e=pcall(openNext)
+                        if not ok then root.Visible=true stopOpen(tostring(e)) end
+                    end
+                    task.wait(3)
+                end
+                opening=false
+            end)
+        end
+
+        note("AUTO BUKA BOX",248,C.green,FT,18,24)
+        note("Box yang dibuka tidak bisa dikembalikan. Sisakan jumlahnya kalau mau disimpan untuk trade.",274,nil,nil,nil,30)
+        field("openList","Nama box (Snow Globe Box)",14,310,522)
+        field("openCount","Jumlah dibuka per nama (wajib)",14,346,258)
+        openB=btn("AUTO BUKA BOX: OFF",278,346,258,function()
+            if openOn then return stopOpen("Dimatikan") end
+            if #words("openList")==0 then openInfo.Text="Isi dulu nama box-nya" return end
+            if (tonumber(S.openCount) or 0)<1 then openInfo.Text="Isi dulu jumlah yang dibuka" return end
+            openOn,opened,openFail=true,{},{}
+            openB.Text="AUTO BUKA BOX: ON"
+            openInfo.Text="Membuka..."
+            openLoop()
+        end)
+        openInfo=note("",386,C.amber,FN,10,48)
         fp=farmPage
 
         if tostring(S.report or ""):match("^%s*%d+%s*$") then S.report="" scfg() end
