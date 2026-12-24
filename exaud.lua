@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 44"
+local VERSION="Kaitun V1.0 Beta 45"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 44 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 45 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -5785,6 +5785,7 @@ local okCare,errCare=pcall(function()
         ["exit home"]={"keluar rumah","keluar dari rumah","salir de casa","sair da casa"},
         ["skip tutorial"]={"lewati tutorial","lewati panduan","saltar tutorial","pular tutorial"},
         ["nice!"]={"bagus!","keren!","mantap!"},
+        ["okay"]={"ok","oke","okey","baik","mengerti","aceptar","entendido"},
         ["doctor heart"]={"dokter heart","dokter jantung"},
         ["doctor"]={"dokter","m\195\169dico","doutor"},
         ["heal"]={"sembuh","obati","curar"},
@@ -6393,20 +6394,28 @@ local okCare,errCare=pcall(function()
             "klik untuk pilih","ketuk untuk pilih"})
     end
 
-    -- ketuk gelembung "?" (lewat nama, lalu lewat posisinya di layar)
+    -- ketuk gelembung "?" (lewat nama, lalu cek semua posisi gelembung di layar)
     local function openChooser(id,vim)
+        local function opened() return chooser()~=nil or #selectCards()>0 end
+        local function closeOk()
+            if findButton("okay") and press(vim,"okay") then pause(id,1) end
+        end
+        closeOk()
         local icon=mysteryIcon()
         if icon then
             pcall(pressButton,vim,icon)
             pause(id,1.5)
-            if chooser() then return true end
+            if opened() then return true end
+            closeOk()
         end
         if not vim then return false end
-        for _,spot in ipairs({{0.31,0.675},{0.31,0.325}}) do
+        for _,spot in ipairs({{0.69,0.675},{0.31,0.675},{0.69,0.325},{0.31,0.325},{0.5,0.175}}) do
+            if hasNeed("Mystery")==false then return false end
             local size=workspace.CurrentCamera.ViewportSize
             tap(vim,size.X*spot[1],size.Y*spot[2])
             pause(id,1.5)
-            if chooser() then return true end
+            if opened() then return true end
+            closeOk()
         end
         return false
     end
@@ -8248,11 +8257,22 @@ local okCare,errCare=pcall(function()
             pressButton(ok and vim or nil,btn)
             say("Pet baru: tekan DONE")
         end
+        -- pemberitahuan satu tombol (Okay / OK): tutup otomatis.
+        -- Kalau ada pilihan No / Cancel itu pertanyaan, jangan disentuh.
+        local function checkNotice()
+            local btn=findButton("okay")
+            if not btn or findButton("no") or findButton("tidak") or findButton("cancel")
+                or findButton("batal") then return end
+            local ok,vim=pcall(function() return game:GetService("VirtualInputManager") end)
+            pressButton(ok and vim or nil,btn)
+            say("Pemberitahuan: tekan Okay")
+        end
         local function doneLoop()
             while gui.Parent do
                 local ok,e=pcall(checkCard)
                 if not ok then say("Tombol DONE error: "..tostring(e)) return end
-                task.wait(2)
+                pcall(checkNotice)
+                task.wait(1)
             end
         end
         task.spawn(doneLoop)
