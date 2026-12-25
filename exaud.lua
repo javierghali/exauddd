@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 53"
+local VERSION="Kaitun V1.0 Beta 54"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -705,7 +705,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 53 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 54 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -5257,9 +5257,10 @@ local okCare,errCare=pcall(function()
         sick="Sick",
         school="School",sleepy="Sleepy",sleep="Sleepy",hungry="Hungry",hunger="Hungry",
         thirsty="Thirsty",thirst="Thirsty",salon="Salon",pizza_party="Pizza Party",camping="Camping",
-        playground="Playground",cat_cafe="Cat Cafe",catcafe="Cat Cafe",pet_cafe="Cat Cafe",cafe="Cat Cafe",pool_party="Pool Party",beach_party="Beach Party",walk="Walk"
+        playground="Playground",cat_cafe="Cat Cafe",catcafe="Cat Cafe",pet_cafe="Cat Cafe",cafe="Cat Cafe",pool_party="Pool Party",beach_party="Beach Party",walk="Walk",
+        party="Party",admin_party="Party",christmas_party="Party",go_to_party="Party",go_to_the_party="Party"
     }
-    local ORDER={"Mystery","Sick","Hungry","Thirsty","Sleepy","Dirty","Toilet","Pet Me","School","Salon","Pizza Party","Cat Cafe","Camping",
+    local ORDER={"Mystery","Sick","Party","Hungry","Thirsty","Sleepy","Dirty","Toilet","Pet Me","School","Salon","Pizza Party","Cat Cafe","Camping",
         "Playground","Pool Party","Beach Party","Bored","Play","Ride","Walk"}
     -- Tugas yang memakai furniture di rumah
     local FURNITURE={
@@ -5368,6 +5369,12 @@ local okCare,errCare=pcall(function()
             if type(x)=="string" then
                 local n=ALIAS[x:lower():gsub("[^%w]+","_")]
                 if not n and #x<30 and x:lower():find("cafe",1,true) then n="Cat Cafe" end
+                -- pesta event (nama datanya bisa beda); pizza/pool/beach party sudah punya sendiri
+                if not n and #x<30 then
+                    local low=x:lower()
+                    if low:find("party",1,true) and not (low:find("pizza",1,true) or low:find("pool",1,true)
+                        or low:find("beach",1,true) or low:find("hat",1,true)) then n="Party" end
+                end
                 if n then found[n]=true end
             end
         end
@@ -6583,7 +6590,87 @@ local okCare,errCare=pcall(function()
         end
     end
 
+    -- Go to the Party: klik pet, klik gelembung pesta, tekan tombol "Go to the Party"
+    local function party(id)
+        local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
+        if not okV then vim=nil end
+        local function goLabel()
+            for _,w in ipairs({"go to the party","go to party","pergi ke pesta","ke pesta"}) do
+                local found=labelsWith(w)
+                if found[1] then return found[1] end
+            end
+        end
+        local function bubbles()
+            local out={}
+            for _,o in ipairs(visibleButtons()) do
+                if guiPath(o):lower():find("party",1,true) then out[#out+1]=o end
+            end
+            return out
+        end
+        local wasVisible=root.Visible
+        local went=false
+        local ok,e=pcall(function()
+            root.Visible=false
+            for attempt=1,4 do
+                local label=goLabel()
+                if not label then
+                    local pet=petModel()
+                    if not findButton("BACK") then
+                        local part=pet:FindFirstChild("HumanoidRootPart") or pet.PrimaryPart
+                        if part then goTo(id,part.Position) end
+                        pcall(fire,"AdoptAPI/FocusPet",pet)
+                        if not press(vim,petName()) and vim then
+                            local x,y=screenOf(pet)
+                            if x then tap(vim,x,y) end
+                        end
+                        say("Pesta: klik pet ("..attempt.."/4)")
+                        pause(id,2)
+                    end
+                    for _,b in ipairs(bubbles()) do
+                        if goLabel() then break end
+                        pcall(pressButton,vim,b)
+                        pause(id,1.5)
+                    end
+                    if vim and not goLabel() then
+                        for _,spot in ipairs({{0.5,0.175},{0.31,0.325},{0.31,0.675},{0.69,0.325},{0.69,0.675}}) do
+                            local size=workspace.CurrentCamera.ViewportSize
+                            tap(vim,size.X*spot[1],size.Y*spot[2])
+                            pause(id,1.5)
+                            if goLabel() then break end
+                            if findButton("okay") then press(vim,"okay") pause(id,1) end
+                        end
+                    end
+                    label=goLabel()
+                end
+                if label then
+                    pressLabel(vim,label)
+                    say("Pesta: tekan Go to the Party")
+                    pause(id,3)
+                    if goLabel() then pressLabel(nil,label) pause(id,3) end
+                    went=true
+                    break
+                end
+            end
+            if findButton("BACK") then press(vim,"BACK") end
+        end)
+        root.Visible=wasVisible
+        pcall(fire,"AdoptAPI/UnfocusPet",petModel())
+        if not ok then
+            if tostring(e)=="STOP" then error("STOP",0) end
+            say("Pesta: gagal, "..tostring(e))
+        end
+        if not went then
+            say("Pesta: tombol Go to the Party belum ketemu, ke map utama")
+            goOutside(id)
+        end
+        pause(id,4)
+        place=nil
+        say("Di pesta, menunggu selesai")
+        return wander(id,"Party",120)
+    end
+
     local function perform(id,need)
+        if need=="Party" then return party(id) end
         if need=="Thirsty" then return thirsty(id) end
         if need=="Mystery" then return mystery(id) end
         if need=="Pet Me" then return petMe(id) end
