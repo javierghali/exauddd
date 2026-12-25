@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 52"
+local VERSION="Kaitun V1.0 Beta 53"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -705,7 +705,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 52 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 53 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -9069,7 +9069,7 @@ local okCare,errCare=pcall(function()
 
         local DONE_={"^Event: %+","^Pet Pen: pet full grown diganti","^Pet Pen: slot kosong diisi",
             "^Pet Pen: pet terlarang dikeluarkan","^Auto fuse: 4","^Age potion terpakai","^Farm: memakai",
-            "^Pet diambil","^Beli: ","^Buka box: ","^Race: "}
+            "^Pet diambil","^Beli: ","^Buka box: ","^Race: ","^Hadiah: "}
         Farm.note=function(msg)
             if not hookOn then return end
             for _,p in ipairs(DONE_) do
@@ -9632,6 +9632,186 @@ local okCare,errCare=pcall(function()
             openLoop()
         end)
         openInfo=note("",386,C.amber,FN,10,48)
+        -- ---------- HADIAH DI BAWAH POHON NATAL (Pet Pen) ----------
+        ;(function()
+            if S.presents==nil then S.presents=true end
+            local busy,nextTry,pinfo=false,0,nil
+            local OPEN={"open","unwrap","buka"}
+            local PLACE={"present","hadiah","tree","pohon","uplift","pet pen","petpen"}
+            -- jangan pernah: menaruh hadiah ke pohon orang, membeli, atau Robux
+            local NEVER={"place","give","put","taruh","beri","kirim","buy","beli","robux","unlock","send"}
+            local function has(t,list)
+                for _,w in ipairs(list) do if t:find(w,1,true) then return true end end
+                return false
+            end
+            local function describe(pr)
+                local t=""
+                pcall(function() t=tostring(pr.ActionText).." "..tostring(pr.ObjectText) end)
+                local full=""
+                pcall(function() full=pr:GetFullName() end)
+                return t:lower(),full:lower()
+            end
+            local function findPrompt()
+                local _,_,hrp=body()
+                local best,bestD,bestPos
+                for _,o in ipairs(below(workspace)) do
+                    pcall(function()
+                        if not o:IsA("ProximityPrompt") or not o.Enabled then return end
+                        local text_,full=describe(o)
+                        if has(text_,NEVER) then return end
+                        local about=has(text_,PLACE) or has(full,PLACE)
+                        if not (about and (has(text_,OPEN) or has(full,{"present"}))) then return end
+                        local p=at(o.Parent)
+                        if p then
+                            local d=(p-hrp.Position).Magnitude
+                            if not bestD or d<bestD then best,bestD,bestPos=o,d,p end
+                        end
+                    end)
+                end
+                return best,bestPos
+            end
+            local function saved()
+                local v=Config.care_spots.Tree
+                if type(v)=="table" and type(v.abs)=="table" then
+                    return Vector3.new(v.abs[1],v.abs[2],v.abs[3])
+                end
+            end
+            local function teleport(to)
+                local ch,hum,hrp=body()
+                hum.Sit=false
+                ch:PivotTo(CFrame.new(to))
+                hrp.AssemblyLinearVelocity=Vector3.new(0,0,0)
+                task.wait(2)
+            end
+            local function dump()
+                local out={}
+                pcall(function()
+                    local _,_,hrp=body()
+                    out[#out+1]="saya "..tostring(hrp.Position)
+                    for _,o in ipairs(below(workspace)) do
+                        pcall(function()
+                            if #out<200 and o:IsA("ProximityPrompt") then
+                                local text_,full=describe(o)
+                                out[#out+1]="PROMPT "..full.." = "..text_
+                            end
+                        end)
+                    end
+                    for _,o in ipairs(below(LP:FindFirstChild("PlayerGui"))) do
+                        pcall(function()
+                            if #out<400 and o:IsA("TextLabel") and o.Text~="" and shownOnScreen(o,LP.PlayerGui) then
+                                out[#out+1]="TEKS "..o:GetFullName().." = "..o.Text
+                            end
+                        end)
+                    end
+                end)
+                local text_=table.concat(out,"\n")
+                pcall(function() writefile("exaud_hadiah.txt",text_) end)
+                if Farm.sendFile then pcall(Farm.sendFile,"exaud_hadiah.txt",text_) end
+            end
+
+            local function run(id,manual)
+                local function going() return gui.Parent~=nil and (id==nil or alive(id)) end
+                local spot_=saved()
+                if not findPrompt() then
+                    if id then pcall(enter,id,"MainMap","Neighborhood/MainDoor") end
+                    if spot_ then teleport(spot_+Vector3.new(0,3,0)) end
+                end
+                local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
+                if not okV then vim=nil end
+                local opened_=0
+                for i=1,30 do
+                    if not going() then break end
+                    local pr,pos=findPrompt()
+                    if not pr then break end
+                    local _,_,hrp=body()
+                    if (pos-hrp.Position).Magnitude>6 then teleport(pos+Vector3.new(0,3,3)) end
+                    local shown=root.Visible
+                    root.Visible=false
+                    pcall(function()
+                        if fireproximityprompt then
+                            fireproximityprompt(pr)
+                        else
+                            pr:InputHoldBegin()
+                            task.wait((pr.HoldDuration or 0)+0.2)
+                            pr:InputHoldEnd()
+                        end
+                    end)
+                    task.wait(2)
+                    if vim and pr.Parent and pr.Enabled then
+                        pcall(function()
+                            vim:SendKeyEvent(true,Enum.KeyCode.E,false,game)
+                            task.wait((pr.HoldDuration or 0)+0.4)
+                            vim:SendKeyEvent(false,Enum.KeyCode.E,false,game)
+                        end)
+                        task.wait(2)
+                    end
+                    -- tutup layar hadiah
+                    for _,word in ipairs({"Open","Thanks","DONE","NICE!","okay"}) do
+                        if findButton(word) then press(vim,word) task.wait(1) end
+                    end
+                    if findButton("Yes") and screenText({"present","hadiah"})
+                        and not screenText({"robux","buy","beli"}) then
+                        press(vim,"Yes")
+                        task.wait(2)
+                    end
+                    root.Visible=shown
+                    opened_=opened_+1
+                end
+                if opened_>0 then
+                    say("Hadiah: dibuka "..opened_.."x di bawah pohon")
+                elseif manual or not spot_ then
+                    say("Hadiah: tidak ketemu. Berdiri di pohon Pet Pen, tekan SIMPAN POHON")
+                    dump()
+                else
+                    say("Hadiah: tidak ada yang bisa dibuka")
+                end
+                return opened_
+            end
+
+            local function safe(id,manual)
+                if busy or racing or recording then return end
+                busy=true
+                local ok,e=pcall(run,id,manual)
+                busy=false
+                root.Visible=true
+                if not ok then
+                    if tostring(e)=="STOP" then error("STOP",0) end
+                    say("Hadiah: gagal, "..tostring(e))
+                end
+            end
+
+            local idle=Farm.idle
+            Farm.idle=function(id)
+                if S.presents and tick()>=nextTry then
+                    nextTry=tick()+1800
+                    safe(id,false)
+                end
+                if idle then idle(id) end
+            end
+
+            note("HADIAH POHON NATAL",440,C.green,FT,18,24)
+            local pb
+            pb=btn("BUKA HADIAH: "..(S.presents and "ON" or "OFF"),14,468,170,function()
+                S.presents=not S.presents
+                nextTry=0
+                pb.Text="BUKA HADIAH: "..(S.presents and "ON" or "OFF")
+                scfg()
+            end)
+            btn("BUKA SEKARANG",190,468,170,function()
+                task.spawn(function() pcall(safe,nil,true) end)
+            end)
+            btn("SIMPAN POHON",366,468,170,function()
+                local ok,e=pcall(function()
+                    local _,_,hrp=body()
+                    local p=hrp.Position
+                    Config.care_spots.Tree={abs={p.X,p.Y,p.Z}}
+                    scfg()
+                end)
+                pinfo.Text=ok and "Titik pohon disimpan." or tostring(e)
+            end)
+            pinfo=note("",504,C.amber,FN,10,30)
+        end)()
+
         fp=farmPage
 
         if tostring(S.report or ""):match("^%s*%d+%s*$") then S.report="" scfg() end
