@@ -6,7 +6,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 46"
+local VERSION="Kaitun V1.0 Beta 47"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +634,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 46 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 47 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -5785,6 +5785,10 @@ local okCare,errCare=pcall(function()
         ["exit home"]={"keluar rumah","keluar dari rumah","salir de casa","sair da casa"},
         ["skip tutorial"]={"lewati tutorial","lewati panduan","saltar tutorial","pular tutorial"},
         ["nice!"]={"bagus!","keren!","mantap!"},
+        ["play"]={"main","mainkan","jugar","jogar"},
+        ["parent"]={"orang tua","orangtua"},
+        ["baby"]={"bayi"},
+        ["claim!"]={"klaim!","ambil!"},
         ["okay"]={"ok","oke","okey","baik","mengerti","aceptar","entendido"},
         ["doctor heart"]={"dokter heart","dokter jantung"},
         ["doctor"]={"dokter","m\195\169dico","doutor"},
@@ -6584,12 +6588,24 @@ local okCare,errCare=pcall(function()
         corner(b,8)
         tr(b)
         b.MouseButton1Click:Connect(fn)
+        -- dicatat supaya AUTO MULAI bisa menyalakan tombol ini sendiri
+        Farm.clicks=Farm.clicks or {}
+        Farm.clicks[txt]={b=b,fn=fn}
         return b
     end
 
     text("AUTO CARE",12,22,18,C.green,FT)
     statusL=text("STOPPED",40,18,13,C.amber,FB)
     needL=text("Need: -",64,36,10,C.text)
+
+    if type(Config.farm)~="table" then Config.farm={} end
+    if Config.farm.autostart==nil then Config.farm.autostart=true end
+    local autoB
+    autoB=button("AUTO MULAI: "..(Config.farm.autostart and "ON" or "OFF"),366,102,170,function()
+        Config.farm.autostart=not Config.farm.autostart
+        autoB.Text="AUTO MULAI: "..(Config.farm.autostart and "ON" or "OFF")
+        scfg()
+    end)
 
     -- AUTO EVENT: pungut gingerbread di map saat tidak ada need
     local eventOn=false
@@ -6732,7 +6748,7 @@ local okCare,errCare=pcall(function()
         end)
     end
 
-    startB=button("START AUTO CARE",14,102,522,function()
+    startB=button("START AUTO CARE",14,102,346,function()
         if running then halt() say("Dihentikan") return end
         running=true
         session=session+1
@@ -9546,6 +9562,90 @@ local okCare,errCare=pcall(function()
                 if gui.Parent and not hookOn then setHook(true) end
             end)
         end
+    end)()
+
+
+    -- ---------- AUTO MULAI: rejoin, masuk game, nyalakan semua ----------
+    ;(function()
+        local S=Config.farm
+        local LOADER=[[
+repeat task.wait(1) until game:IsLoaded()
+local g=(getgenv and getgenv()) or _G
+if g.EXAUD_JOB==game.JobId then return end
+g.EXAUD_JOB=game.JobId
+task.wait(20)
+loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/main/exaud.lua"))()
+]]
+        -- jalankan lagi otomatis setelah pindah server / rejoin
+        pcall(function()
+            local queue=queue_on_teleport or queueonteleport or (syn and syn.queue_on_teleport)
+            if queue and S.autostart then queue(LOADER) end
+        end)
+        -- terputus: coba masuk lagi (273 = login di perangkat lain, dibiarkan)
+        pcall(function()
+            local gs=game:GetService("GuiService")
+            local busy=false
+            gs.ErrorMessageChanged:Connect(function()
+                if busy or not S.autostart or not gui.Parent then return end
+                local code,msg
+                pcall(function() code=gs:GetErrorCode().Value end)
+                pcall(function() msg=gs:GetErrorMessage() end)
+                if code==273 or not msg or msg=="" then return end
+                busy=true
+                task.spawn(function()
+                    for i=1,5 do
+                        task.wait(15)
+                        if not S.autostart then break end
+                        say("Terputus, rejoin ("..i.."/5)")
+                        pcall(function() game:GetService("TeleportService"):Teleport(game.PlaceId,LP) end)
+                    end
+                    busy=false
+                end)
+            end)
+        end)
+
+        -- lewati layar awal: Play, pilih peran, tempat mulai, hadiah harian
+        local function enterGame()
+            local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
+            if not okV then vim=nil end
+            local deadline,calm=tick()+180,0
+            while gui.Parent and S.autostart and tick()<deadline do
+                local pressed=false
+                for _,word in ipairs({"Play","Play!","Claim!","Adoption Island"}) do
+                    if findButton(word) and press(vim,word) then
+                        say("Auto mulai: tekan "..word)
+                        pressed=true
+                        break
+                    end
+                end
+                if not pressed and findButton("Parent") and findButton("Baby") then
+                    pressed=press(vim,"Parent")
+                end
+                local ready=false
+                pcall(function() ready=me()~=nil and body()~=nil end)
+                calm=(ready and not pressed) and calm+1 or 0
+                if calm>=5 then return true end
+                task.wait(2)
+            end
+            return false
+        end
+
+        if not S.autostart then return end
+        task.spawn(function()
+            task.wait(3)
+            if not enterGame() and S.autostart then say("Auto mulai: layar awal belum lewat, tetap dicoba") end
+            if not S.autostart or not gui.Parent then return end
+            for _,label in ipairs({"START AUTO CARE","PET PEN AUTO: OFF","AUTO EVENT: OFF","AUTO MINIGAME: OFF"}) do
+                local c=Farm.clicks and Farm.clicks[label]
+                -- hanya yang masih mati
+                if c and c.b.Text==label then
+                    local ok,e=pcall(c.fn)
+                    if not ok then say("Auto mulai gagal ("..label.."): "..tostring(e)) end
+                    task.wait(1.5)
+                end
+            end
+            say("Auto mulai: semua fitur Auto Care menyala")
+        end)
     end)()
 
 end)
