@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 51"
+local VERSION="Kaitun V1.0 Beta 52"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -705,7 +705,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 51 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 52 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -6670,12 +6670,18 @@ local okCare,errCare=pcall(function()
     needL=text("Need: -",64,36,10,C.text)
 
     if type(Config.farm)~="table" then Config.farm={} end
-    if Config.farm.autostart==nil then Config.farm.autostart=true end
+    -- AUTO MULAI dinyalakan sekali untuk semua pengaturan lama; sesudah itu pilihanmu diingat
+    if Config.farm.autover~=2 then
+        Config.farm.autover=2
+        Config.farm.autostart=true
+        scfg()
+    end
     local autoB
     autoB=button("AUTO MULAI: "..(Config.farm.autostart and "ON" or "OFF"),366,102,170,function()
         Config.farm.autostart=not Config.farm.autostart
         autoB.Text="AUTO MULAI: "..(Config.farm.autostart and "ON" or "OFF")
         scfg()
+        if Config.farm.autostart and Farm.autoRun then Farm.autoRun() end
     end)
 
     -- AUTO EVENT: pungut gingerbread di map saat tidak ada need
@@ -9740,15 +9746,11 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             return false
         end
 
-        if not S.autostart then return end
-        task.spawn(function()
-            task.wait(3)
-            if not enterGame() and S.autostart then say("Auto mulai: layar awal belum lewat, tetap dicoba") end
-            if not S.autostart or not gui.Parent then return end
+        -- nyalakan yang masih mati
+        local function turnOn()
             for _,label in ipairs({"START AUTO CARE","PET PEN AUTO: OFF","AUTO EVENT: OFF","AUTO MINIGAME: OFF",
                 "BALAP 10 MENIT: OFF"}) do
                 local c=Farm.clicks and Farm.clicks[label]
-                -- hanya yang masih mati
                 if c and c.b.Text==label then
                     local ok,e=pcall(c.fn)
                     if not ok then say("Auto mulai gagal ("..label.."): "..tostring(e)) end
@@ -9756,7 +9758,34 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
                 end
             end
             say("Auto mulai: semua fitur menyala (termasuk balap)")
-        end)
+        end
+
+        local starting=false
+        Farm.autoRun=function()
+            if starting then return end
+            starting=true
+            task.spawn(function()
+                say("Auto mulai: aktif, mencari tombol Play")
+                task.wait(3)
+                local passed=false
+                -- layar awal diurus terpisah supaya fitur tidak ikut tertahan
+                task.spawn(function()
+                    local ok,r=pcall(enterGame)
+                    if not ok then say("Auto mulai error: "..tostring(r)) end
+                    passed=true
+                end)
+                for i=1,30 do
+                    if passed or not S.autostart then break end
+                    task.wait(1)
+                end
+                if S.autostart and gui.Parent then
+                    local ok,e=pcall(turnOn)
+                    if not ok then say("Auto mulai error: "..tostring(e)) end
+                end
+                starting=false
+            end)
+        end
+        if S.autostart then Farm.autoRun() else say("Auto mulai: OFF") end
     end)()
 
 end)
