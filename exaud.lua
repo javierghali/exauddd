@@ -15,16 +15,27 @@ do
             end
             return true
         end
-        local inGame,waited=0,0
-        while waited<180 do
-            local play,hud=false,false
+        -- catatan untuk mencari masalah: folder workspace/exaud_start.txt
+        local notes={}
+        local function note(t)
+            notes[#notes+1]=os.date("%H:%M:%S").." "..t
+            pcall(function() writefile("exaud_start.txt",table.concat(notes,"\n")) end)
+        end
+        note("menunggu layar Play")
+        -- Selama layar loading masih ada, script TIDAK menyentuh apa pun milik game.
+        -- Tanpa batas waktu: kalau Play tidak terbaca, mulai setelah kamu masuk sendiri.
+        local inGame,seen=0,0
+        while true do
+            local play,hud,loading=false,false,false
             local pg=LP:FindFirstChild("PlayerGui")
             if pg then
                 for _,o in ipairs(pg:GetDescendants()) do
-                    if (o:IsA("TextLabel") or o:IsA("TextButton"))
-                        and PLAY[(tostring(o.Text):lower():match("^%s*(.-)%s*$"))] and shown(o,pg) then
-                        play=true
-                        break
+                    if o:IsA("TextLabel") or o:IsA("TextButton") then
+                        local t=tostring(o.Text):lower():match("^%s*(.-)%s*$")
+                        if PLAY[t] and shown(o,pg) then play=true end
+                        if (t:find("loading",1,true) or t:find("memuat",1,true)) and shown(o,pg) then
+                            loading=true
+                        end
                     end
                 end
                 -- sudah di dalam game (dijalankan manual): tampilan uang sudah ada
@@ -35,13 +46,15 @@ do
                     end
                 end
             end
-            if play then break end
-            inGame=hud and inGame+1 or 0
-            if inGame>=3 then break end
+            -- harus bertahan beberapa detik tanpa tulisan loading
+            seen=(play and not loading) and seen+1 or 0
+            inGame=(hud and not loading) and inGame+1 or 0
+            if seen>=3 then note("tombol Play terlihat") break end
+            if inGame>=5 then note("sudah di dalam game") break end
             task.wait(1)
-            waited=waited+1
         end
-        task.wait(1)
+        task.wait(2)
+        note("script dimulai")
     end)
 end
 
@@ -53,7 +66,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 48"
+local VERSION="Kaitun V1.0 Beta 49"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -681,7 +694,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 48 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 49 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
