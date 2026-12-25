@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 50"
+local VERSION="Kaitun V1.0 Beta 51"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -705,7 +705,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 50 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 51 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -9678,10 +9678,38 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
         end)
 
         -- lewati layar awal: Play, pilih peran, tempat mulai, hadiah harian
+        -- tombol layar awal: kalau satu cara tidak mempan, giliran cara berikutnya
+        local function pushStart(vim,word,try)
+            local btn=findButton(word)
+            if not btn then return false end
+            local way=(try-1)%3+1
+            if way>1 and vim then
+                local ok=pcall(function()
+                    if way==2 then
+                        -- sentuhan asli di tengah tombol
+                        local p=btn.AbsolutePosition+btn.AbsoluteSize/2
+                        local inset=game:GetService("GuiService"):GetGuiInset()
+                        tap(vim,p.X,p.Y+inset.Y)
+                    else
+                        -- pilih tombolnya lalu tekan Enter
+                        local gs=game:GetService("GuiService")
+                        gs.SelectedObject=btn
+                        task.wait(0.1)
+                        vim:SendKeyEvent(true,Enum.KeyCode.Return,false,game)
+                        task.wait(0.1)
+                        vim:SendKeyEvent(false,Enum.KeyCode.Return,false,game)
+                        gs.SelectedObject=nil
+                    end
+                end)
+                if ok then return true end
+            end
+            return press(vim,word)
+        end
+
         local function enterGame()
             local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
             if not okV then vim=nil end
-            local deadline,calm=tick()+180,0
+            local deadline,calm,tries=tick()+600,0,{}
             while gui.Parent and S.autostart and tick()<deadline do
                 local pressed=false
                 for _,word in ipairs({"Play","Play!","Enter","Masuk","Claim!","Adoption Island"}) do
@@ -9689,10 +9717,12 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
                         -- jendela script disembunyikan supaya tidak menutupi tombol
                         local visible=root.Visible
                         root.Visible=false
-                        local done_=press(vim,word)
+                        tries[word]=(tries[word] or 0)+1
+                        local done_=pushStart(vim,word,tries[word])
                         root.Visible=visible
                         if done_ then
-                            say("Auto mulai: tekan "..word)
+                            say("Auto mulai: tekan "..word.." (cara "..((tries[word]-1)%3+1)..")")
+                            pcall(function() writefile("exaud_masuk.txt",word.." ditekan "..tries[word].."x") end)
                             pressed=true
                             break
                         end
