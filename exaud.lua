@@ -24,7 +24,7 @@ do
         note("menunggu layar Play")
         -- Selama layar loading masih ada, script TIDAK menyentuh apa pun milik game.
         -- Tanpa batas waktu: kalau Play tidak terbaca, mulai setelah kamu masuk sendiri.
-        local inGame,seen=0,0
+        local inGame,seen,playLong,hudLong,ticks,blocker=0,0,0,0,0,nil
         while true do
             local play,hud,loading=false,false,false
             local pg=LP:FindFirstChild("PlayerGui")
@@ -33,8 +33,11 @@ do
                     if o:IsA("TextLabel") or o:IsA("TextButton") then
                         local t=tostring(o.Text):lower():match("^%s*(.-)%s*$")
                         if PLAY[t] and shown(o,pg) then play=true end
-                        if (t:find("loading",1,true) or t:find("memuat",1,true)) and shown(o,pg) then
+                        -- tulisan yang tembus pandang tidak dihitung sebagai layar loading
+                        if (t:find("loading",1,true) or t:find("memuat",1,true)) and shown(o,pg)
+                            and (tonumber(o.TextTransparency) or 0)<0.9 then
                             loading=true
+                            pcall(function() blocker=o:GetFullName() end)
                         end
                     end
                 end
@@ -49,8 +52,16 @@ do
             -- harus bertahan beberapa detik tanpa tulisan loading
             seen=(play and not loading) and seen+1 or 0
             inGame=(hud and not loading) and inGame+1 or 0
-            if seen>=3 then note("tombol Play terlihat") break end
-            if inGame>=5 then note("sudah di dalam game") break end
+            -- cadangan: ada tulisan "loading" tersisa padahal Play / game sudah tampil
+            playLong=play and playLong+1 or 0
+            hudLong=hud and hudLong+1 or 0
+            if seen>=3 or playLong>=20 then note("tombol Play terlihat") break end
+            if inGame>=5 or hudLong>=30 then note("sudah di dalam game") break end
+            ticks=ticks+1
+            if ticks%20==0 and #notes<30 then
+                note("masih menunggu: Play="..tostring(play).." uang="..tostring(hud)
+                    .." loading="..tostring(loading and blocker or false))
+            end
             task.wait(1)
         end
         task.wait(2)
@@ -66,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 49"
+local VERSION="Kaitun V1.0 Beta 50"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -694,7 +705,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 49 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 50 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
