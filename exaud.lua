@@ -1,3 +1,50 @@
+-- tunggu Adopt Me terbuka (tombol Play/Enter/Masuk) sebelum script mulai
+do
+    pcall(function()
+        repeat task.wait(1) until game:IsLoaded()
+        local Players=game:GetService("Players")
+        while not Players.LocalPlayer do task.wait(1) end
+        local LP=Players.LocalPlayer
+        local PLAY={["play"]=true,["play!"]=true,["enter"]=true,["enter!"]=true,["masuk"]=true,
+            ["masuk!"]=true,["main"]=true,["main!"]=true,["mainkan"]=true,["mainkan!"]=true}
+        local function shown(o,top)
+            while o and o~=top do
+                if o:IsA("GuiObject") and not o.Visible then return false end
+                if o:IsA("LayerCollector") and not o.Enabled then return false end
+                o=o.Parent
+            end
+            return true
+        end
+        local inGame,waited=0,0
+        while waited<180 do
+            local play,hud=false,false
+            local pg=LP:FindFirstChild("PlayerGui")
+            if pg then
+                for _,o in ipairs(pg:GetDescendants()) do
+                    if (o:IsA("TextLabel") or o:IsA("TextButton"))
+                        and PLAY[(tostring(o.Text):lower():match("^%s*(.-)%s*$"))] and shown(o,pg) then
+                        play=true
+                        break
+                    end
+                end
+                -- sudah di dalam game (dijalankan manual): tampilan uang sudah ada
+                local bucks=pg:FindFirstChild("BucksIndicatorApp")
+                if bucks and bucks.Enabled then
+                    for _,o in ipairs(bucks:GetDescendants()) do
+                        if o:IsA("TextLabel") and o.Text:match("%d") and shown(o,pg) then hud=true break end
+                    end
+                end
+            end
+            if play then break end
+            inGame=hud and inGame+1 or 0
+            if inGame>=3 then break end
+            task.wait(1)
+            waited=waited+1
+        end
+        task.wait(1)
+    end)
+end
+
 local __ok,__err=pcall(function()
 local Players=game:GetService("Players")
 local RS=game:GetService("ReplicatedStorage")
@@ -6,7 +53,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 47"
+local VERSION="Kaitun V1.0 Beta 48"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -634,7 +681,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 47 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 48 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -9096,6 +9143,8 @@ local okCare,errCare=pcall(function()
             corner(b,8)
             tr(b)
             b.MouseButton1Click:Connect(fn)
+            Farm.clicks=Farm.clicks or {}
+            Farm.clicks[txt]={b=b,fn=fn}
             return b
         end
 
@@ -9568,12 +9617,12 @@ local okCare,errCare=pcall(function()
     -- ---------- AUTO MULAI: rejoin, masuk game, nyalakan semua ----------
     ;(function()
         local S=Config.farm
+        -- script sendiri yang menunggu tombol Play, jadi loader cukup memuatnya
         local LOADER=[[
 repeat task.wait(1) until game:IsLoaded()
 local g=(getgenv and getgenv()) or _G
 if g.EXAUD_JOB==game.JobId then return end
 g.EXAUD_JOB=game.JobId
-task.wait(20)
 loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/main/exaud.lua"))()
 ]]
         -- jalankan lagi otomatis setelah pindah server / rejoin
@@ -9611,11 +9660,18 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             local deadline,calm=tick()+180,0
             while gui.Parent and S.autostart and tick()<deadline do
                 local pressed=false
-                for _,word in ipairs({"Play","Play!","Claim!","Adoption Island"}) do
-                    if findButton(word) and press(vim,word) then
-                        say("Auto mulai: tekan "..word)
-                        pressed=true
-                        break
+                for _,word in ipairs({"Play","Play!","Enter","Masuk","Claim!","Adoption Island"}) do
+                    if findButton(word) then
+                        -- jendela script disembunyikan supaya tidak menutupi tombol
+                        local visible=root.Visible
+                        root.Visible=false
+                        local done_=press(vim,word)
+                        root.Visible=visible
+                        if done_ then
+                            say("Auto mulai: tekan "..word)
+                            pressed=true
+                            break
+                        end
                     end
                 end
                 if not pressed and findButton("Parent") and findButton("Baby") then
@@ -9635,7 +9691,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             task.wait(3)
             if not enterGame() and S.autostart then say("Auto mulai: layar awal belum lewat, tetap dicoba") end
             if not S.autostart or not gui.Parent then return end
-            for _,label in ipairs({"START AUTO CARE","PET PEN AUTO: OFF","AUTO EVENT: OFF","AUTO MINIGAME: OFF"}) do
+            for _,label in ipairs({"START AUTO CARE","PET PEN AUTO: OFF","AUTO EVENT: OFF","AUTO MINIGAME: OFF",
+                "BALAP 10 MENIT: OFF"}) do
                 local c=Farm.clicks and Farm.clicks[label]
                 -- hanya yang masih mati
                 if c and c.b.Text==label then
@@ -9644,7 +9701,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
                     task.wait(1.5)
                 end
             end
-            say("Auto mulai: semua fitur Auto Care menyala")
+            say("Auto mulai: semua fitur menyala (termasuk balap)")
         end)
     end)()
 
