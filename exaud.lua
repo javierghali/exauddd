@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 54"
+local VERSION="Kaitun V1.0 Beta 55"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -705,7 +705,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 54 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 55 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -8447,11 +8447,118 @@ local okCare,errCare=pcall(function()
             pressButton(ok and vim or nil,btn)
             say("Pemberitahuan: tekan Okay")
         end
+        -- ===== Popup promo (tutup X) dan tombol Claim/Klaim =====
+        local claimAt,promoAt,promoMiss={},{},false
+        local CLAIM={["claim"]=true,["klaim"]=true,["claim all"]=true,["klaim semua"]=true,
+            ["claim reward"]=true,["klaim hadiah"]=true}
+        local function plain(t)
+            return (tostring(t):lower():gsub("<[^>]->",""):gsub("[!%.]","")
+                :gsub("%s+"," "):gsub("^ ",""):gsub(" $",""))
+        end
+        -- hanya menu di layar; papan tulisan di dunia game (billboard/surface) dilewati
+        local function screenGuiOf(o)
+            local node=o
+            for _=1,30 do
+                if not node then return nil end
+                if node:IsA("BillboardGui") or node:IsA("SurfaceGui") then return nil end
+                if node:IsA("ScreenGui") then return node end
+                node=node.Parent
+            end
+        end
+        local function vimService()
+            local ok,v=pcall(function() return game:GetService("VirtualInputManager") end)
+            return ok and v or nil
+        end
+        local function checkClaim()
+            local pg2=LP:FindFirstChild("PlayerGui")
+            if not pg2 then return end
+            for _,o in ipairs(pg2:GetDescendants()) do
+                if (o:IsA("TextLabel") or o:IsA("TextButton")) and CLAIM[plain(o.Text)]
+                    and shownOnScreen(o,pg2) and screenGuiOf(o) then
+                    local rec=claimAt[o] or {n=0,t=-1000}
+                    -- maksimal 3x, lalu istirahat 2 menit (tombol yang tidak bisa diklaim)
+                    if os.clock()-rec.t>(rec.n>=3 and 120 or 4) then
+                        if rec.n>=3 then rec.n=0 end
+                        rec.n=rec.n+1 rec.t=os.clock() claimAt[o]=rec
+                        pressLabel(vimService(),o)
+                        say("Klaim: tekan "..o.Text)
+                        return
+                    end
+                end
+            end
+        end
+        local function spot(o)
+            local ok,x,y,w,h=pcall(function()
+                return o.AbsolutePosition.X,o.AbsolutePosition.Y,o.AbsoluteSize.X,o.AbsoluteSize.Y
+            end)
+            if ok then return x+w/2,y+h/2,w,h end
+        end
+        -- tombol yang berbau beli TIDAK PERNAH ditekan
+        local function buys(o)
+            local t=guiPath(o):lower()
+            if o:IsA("TextButton") then t=t.." "..o.Text:lower() end
+            for _,d in ipairs(o:GetDescendants()) do
+                if d:IsA("TextLabel") then t=t.." "..d.Text:lower() end
+            end
+            return t:find("buy",1,true) or t:find("beli",1,true) or t:find("robux",1,true)
+                or t:find("purchase",1,true)
+        end
+        local function closeScore(o)
+            local n=o.Name:lower()
+            if n:find("close",1,true) or n:find("exit",1,true) or n=="x" or n=="xbutton" then return 3 end
+            if o:IsA("TextButton") and (plain(o.Text)=="x" or o.Text=="×") then return 3 end
+            for _,d in ipairs(o:GetDescendants()) do
+                if d:IsA("TextLabel") and (plain(d.Text)=="x" or d.Text=="×") then return 3 end
+            end
+            return 0
+        end
+        local function checkPromo()
+            local sale
+            for _,w in ipairs({"buy bucks","beli bucks","off bucks","penjualan","% off"}) do
+                for _,l in ipairs(labelsWith(w)) do
+                    if screenGuiOf(l) then sale=l break end
+                end
+                if sale then break end
+            end
+            if not sale then promoMiss=false return end
+            local root2=screenGuiOf(sale)
+            local sx,sy=spot(sale)
+            local best,bestScore,bestDist
+            for _,o in ipairs(root2:GetDescendants()) do
+                if o:IsA("GuiButton") and shownOnScreen(o,LP.PlayerGui) and not buys(o) then
+                    local score=closeScore(o)
+                    local x,y,w,h=spot(o)
+                    local dist=(x and sx) and ((x-sx)^2+(y-sy)^2) or 0
+                    -- tombol kecil persegi di atas tulisan promo (tombol silang bergambar)
+                    if score==0 and x and sy and w>15 and w<=110 and h<=110 and w/h>0.7 and w/h<1.4
+                        and y<sy and x>=sx-60 then score=1 end
+                    if score>0 and (not best or score>bestScore or (score==bestScore and dist<bestDist)) then
+                        best,bestScore,bestDist=o,score,dist
+                    end
+                end
+            end
+            if best then
+                if os.clock()-(promoAt[best] or -100)<3 then return end
+                promoAt[best]=os.clock()
+                pressButton(vimService(),best)
+                say("Popup promo: tekan X")
+            elseif not promoMiss then
+                promoMiss=true
+                local out={"tulisan promo: "..guiPath(sale)}
+                for _,o in ipairs(root2:GetDescendants()) do
+                    if o:IsA("GuiButton") and #out<60 then out[#out+1]=guiPath(o) end
+                end
+                pcall(function() writefile("exaud_popup.txt",table.concat(out,"\n")) end)
+                say("Popup promo: tombol X belum ketemu (lihat exaud_popup.txt)")
+            end
+        end
         local function doneLoop()
             while gui.Parent do
                 local ok,e=pcall(checkCard)
                 if not ok then say("Tombol DONE error: "..tostring(e)) return end
                 pcall(checkNotice)
+                pcall(checkPromo)
+                pcall(checkClaim)
                 if Farm.notice then pcall(Farm.notice) end
                 task.wait(1)
             end
