@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 59"
+local VERSION="Kaitun V1.0 Beta 56"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -544,20 +544,6 @@ end
 -- GUI
 -- =========================================================
 
-do -- hanya satu salinan script yang boleh jalan
-    local places={}
-    pcall(function() places[#places+1]=gethui() end)
-    pcall(function() places[#places+1]=LP:FindFirstChild("PlayerGui") end)
-    pcall(function() places[#places+1]=game:GetService("CoreGui") end)
-    for _,place in ipairs(places) do
-        pcall(function()
-            for _,old in ipairs(place:GetChildren()) do
-                if old.Name=="EXAUDDD" then old:Destroy() end
-            end
-        end)
-    end
-end
-
 local gui=Instance.new("ScreenGui")
 gui.Name="EXAUDDD"
 gui.ResetOnSpawn=false
@@ -719,7 +705,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 59 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 56 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
