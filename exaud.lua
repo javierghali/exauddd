@@ -1,3 +1,17 @@
+-- kunci: script hanya boleh jalan satu kali; eksekusi kedua langsung berhenti
+do
+    local g=(getgenv and getgenv()) or _G
+    local job,now=tostring(game.JobId),os.time()
+    local old=g.EXAUD_LOCK
+    if type(old)=="table" and old.job==job then
+        local alive
+        if old.gui then alive=old.gui.Parent~=nil        -- ditutup dengan X: boleh jalan lagi
+        else alive=now-old.beat<90 end                   -- masih menunggu layar Play
+        if alive then return end
+    end
+    g.EXAUD_LOCK={job=job,beat=now}
+end
+
 -- tunggu Adopt Me terbuka (tombol Play/Enter/Masuk) sebelum script mulai
 do
     pcall(function()
@@ -26,6 +40,7 @@ do
         -- Tanpa batas waktu: kalau Play tidak terbaca, mulai setelah kamu masuk sendiri.
         local inGame,seen,playLong,hudLong,ticks,blocker=0,0,0,0,0,nil
         while true do
+            pcall(function() local g=(getgenv and getgenv()) or _G g.EXAUD_LOCK.beat=os.time() end)
             local play,hud,loading=false,false,false
             local pg=LP:FindFirstChild("PlayerGui")
             if pg then
@@ -77,7 +92,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 57"
+local VERSION="Kaitun V1.0 Beta 58"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -563,6 +578,7 @@ gui.Name="EXAUDDD"
 gui.ResetOnSpawn=false
 gui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling
 gui.Parent=(gethui and gethui()) or LP:WaitForChild("PlayerGui")
+pcall(function() local g=(getgenv and getgenv()) or _G g.EXAUD_LOCK.gui=gui end)
 
 local function corner(o,r)
     local c=Instance.new("UICorner")
@@ -719,7 +735,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 57 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 58 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
