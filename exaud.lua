@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 55"
+local VERSION="Kaitun V1.0 Beta 56"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -705,7 +705,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 55 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 56 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -10004,6 +10004,139 @@ local okCare,errCare=pcall(function()
                 pinfo.Text=ok and "Titik pohon disimpan." or tostring(e)
             end)
             pinfo=note("",504,C.amber,FN,10,30)
+        end)()
+
+        -- ===== PINDAI EVENT: hanya membaca isi game, tidak menekan apa pun =====
+        ;(function()
+            local sinfo
+            local function clean(t)
+                return (tostring(t):gsub("<[^>]->",""):gsub("%s+"," "))
+            end
+            local function scan()
+                local out,seen={},{}
+                local function head(t) out[#out+1]="" out[#out+1]="== "..t end
+                local function add(t)
+                    if #out<6000 and not seen[t] then seen[t]=true out[#out+1]=t end
+                end
+                local function path(o)
+                    local t,node={},o
+                    for _=1,7 do
+                        if not node or node==game then break end
+                        table.insert(t,1,node.Name)
+                        node=node.Parent
+                    end
+                    return table.concat(t,"/")
+                end
+                local function part(title,fn)
+                    head(title)
+                    local ok,e=pcall(fn)
+                    if not ok then add("(gagal dibaca: "..tostring(e)..")") end
+                    task.wait()
+                end
+                out[1]="EXAUD PINDAI EVENT "..os.date("%Y-%m-%d %H:%M")
+                part("PET / TELUR / HADIAH EVENT (InventoryDB)",function()
+                    if not InventoryDB then InventoryDB=lm("InventoryDB") end
+                    local list={}
+                    for cat,group in pairs(InventoryDB) do
+                        if type(group)=="table" then
+                            for id,def in pairs(group) do
+                                if type(def)=="table" then
+                                    local cur=tostring(def.currency_id or def.currency or "")
+                                    local low=tostring(id):lower()
+                                    if low:find("2026",1,true) or (cur~="" and cur~="bucks") then
+                                        list[#list+1]=tostring(cat).." | "..tostring(def.name or id).." | "..tostring(id)
+                                            .." | "..tostring(def.rarity or "-").." | "..tostring(def.cost or "-").." "..cur
+                                    end
+                                end
+                            end
+                        end
+                    end
+                    table.sort(list)
+                    for _,l in ipairs(list) do add(l) end
+                end)
+                part("NEED PET (data game)",function()
+                    local d=me()
+                    local seenT={}
+                    local function walk(t,key,depth)
+                        if depth>5 or seenT[t] then return end
+                        seenT[t]=true
+                        for k,v in pairs(t) do
+                            if type(v)=="table" then walk(v,key.."."..tostring(k),depth+1)
+                            elseif k=="kind" or k=="ailment" or k=="ailment_type" or k=="progress" then
+                                add(key.."."..tostring(k).." = "..tostring(v))
+                            end
+                        end
+                    end
+                    if d and type(d.ailments_manager)=="table" then walk(d.ailments_manager,"ailments_manager",0) end
+                    if d then
+                        local keys={}
+                        for k in pairs(d) do keys[#keys+1]=tostring(k) end
+                        table.sort(keys)
+                        add("kelompok data: "..table.concat(keys,", "))
+                    end
+                end)
+                part("TULISAN & TOMBOL DI LAYAR",function()
+                    for _,o in ipairs(LP.PlayerGui:GetDescendants()) do
+                        local isText=o:IsA("TextLabel") or o:IsA("TextButton")
+                        if (isText or o:IsA("GuiButton")) and shownOnScreen(o,LP.PlayerGui)
+                            and not path(o):lower():find("exaud",1,true) then
+                            local txt=isText and clean(o.Text) or ""
+                            add(path(o)..(txt~="" and (" : "..txt) or ""))
+                        end
+                    end
+                end)
+                part("DAFTAR MENU (ScreenGui)",function()
+                    local names={}
+                    for _,o in ipairs(LP.PlayerGui:GetChildren()) do names[#names+1]=o.Name end
+                    table.sort(names)
+                    for _,n in ipairs(names) do add(n) end
+                end)
+                part("PAPAN TULISAN DI DUNIA",function()
+                    for _,o in ipairs(workspace:GetDescendants()) do
+                        if o:IsA("TextLabel") then
+                            local t=clean(o.Text)
+                            if #t>2 and #t<90 then add(t.."  ["..path(o).."]") end
+                        end
+                    end
+                end)
+                part("PROMPT INTERAKSI",function()
+                    for _,o in ipairs(workspace:GetDescendants()) do
+                        if o:IsA("ProximityPrompt") then
+                            add(clean(o.ActionText).." | "..clean(o.ObjectText).."  ["..path(o).."]")
+                        end
+                    end
+                end)
+                part("ISI MAP",function()
+                    for _,n in ipairs({"Interiors","StaticMap","HouseInteriors"}) do
+                        local f=workspace:FindFirstChild(n)
+                        if f then for _,c in ipairs(f:GetChildren()) do add(n.."/"..c.Name) end end
+                    end
+                    for _,c in ipairs(workspace:GetChildren()) do add("workspace/"..c.Name) end
+                end)
+                part("PERINTAH GAME (nama remote)",function()
+                    local api=game:GetService("ReplicatedStorage"):FindFirstChild("API")
+                    if not api then add("folder API tidak ada") return end
+                    local names={}
+                    for _,c in ipairs(api:GetChildren()) do names[#names+1]=c.Name end
+                    table.sort(names)
+                    for _,n in ipairs(names) do add(n) end
+                end)
+                writefile("exaud_scan.txt",table.concat(out,"\n"))
+                return #out
+            end
+            local busy=false
+            local function run()
+                if busy then return end
+                busy=true
+                sinfo.Text="Memindai..."
+                local ok,r=pcall(scan)
+                sinfo.Text=ok and (r.." baris ditulis ke exaud_scan.txt (folder workspace)")
+                    or ("Gagal memindai: "..tostring(r))
+                say("Pindai event: "..(ok and "selesai, exaud_scan.txt" or tostring(r)))
+                busy=false
+            end
+            btn("PINDAI EVENT",14,540,258,function() task.spawn(run) end)
+            sinfo=note("Catat event, pet & menu game ke exaud_scan.txt",576,C.amber,FN,10,28)
         end)()
 
         fp=farmPage
