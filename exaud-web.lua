@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 61"
+local VERSION="Kaitun V1.0 Beta 62"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -719,7 +719,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 61 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 62 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -7146,6 +7146,11 @@ local okCare,errCare=pcall(function()
         fire("IdleProgressionAPI/CommitAllProgression")
         task.wait(2)
         if Farm.penClean then Farm.penClean() end
+        -- 4 pet full grown sejenis (termasuk yang di pen) di-fuse dulu
+        if Farm.fuseFirst then
+            local ok,e=pcall(Farm.fuseFirst)
+            if not ok then say("Auto fuse: "..tostring(e)) end
+        end
         local pen=penPets()
         local owned=ownedPets()
         if not pen or not owned then
@@ -9160,16 +9165,28 @@ local okCare,errCare=pcall(function()
 
         -- ---------- AUTO FUSE ----------
         local fuseOn=false
-        local function fuseOnce()
+        local function fuseOnce(withPen)
             local snap=petKindSnapshot()
             local pen=penPets() or {}
             local never=words("nofuse")
             for uid,p in pairs(snap) do
                 local d={name=p.name:lower(),id=p.id:lower(),rarity=p.rarity,age=p.age,neon=p.neon,mega=p.mega}
-                if pen[uid] or uid==Config.last_pet or inList(d,never) then p.locked=true end
+                if (pen[uid] and not withPen) or uid==Config.last_pet or inList(d,never) then p.locked=true end
             end
             local group=makeFusePlan(snap,"both",false)[1]
             if not group then return end
+            for _,uid in ipairs(group.ids) do
+                if pen[uid] then
+                    fire("IdleProgressionAPI/RemovePet",uid)
+                    local out=false
+                    for i=1,10 do
+                        task.wait(0.5)
+                        local now=penPets()
+                        if now and not now[uid] then out=true break end
+                    end
+                    if not out then say("Auto fuse: pet gagal keluar dari pen") return end
+                end
+            end
             petWork=true
             local ok,e=pcall(function()
                 remote("PetAPI/DoNeonFusion"):InvokeServer(group.ids)
@@ -9181,10 +9198,17 @@ local okCare,errCare=pcall(function()
                 local after=petKindSnapshot()
                 local gone=true
                 for _,uid in ipairs(group.ids) do if after[uid] then gone=false end end
-                if gone then say("Auto fuse: 4 "..group.name.." digabung") return end
+                if gone then say("Auto fuse: 4 "..group.name.." digabung") return true end
             end
             fuseOn=false
             error("hasil fuse tidak terverifikasi, AUTO FUSE dimatikan",0)
+        end
+
+        Farm.fuseFirst=function()
+            for i=1,8 do
+                if not fuseOn or not fuseOnce(true) then return end
+                task.wait(1)
+            end
         end
 
         -- ---------- WEBHOOK ----------
