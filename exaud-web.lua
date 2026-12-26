@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 60"
+local VERSION="Kaitun V1.0 Beta 61"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -719,7 +719,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 60 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 61 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -8464,7 +8464,8 @@ local okCare,errCare=pcall(function()
         -- ===== Popup promo (tutup X) dan tombol Claim/Klaim =====
         local claimAt,promoAt,promoMiss={},{},false
         local CLAIM={["claim"]=true,["klaim"]=true,["claim all"]=true,["klaim semua"]=true,
-            ["claim reward"]=true,["klaim hadiah"]=true}
+            ["claim reward"]=true,["klaim hadiah"]=true,
+            ["cash out"]=true,["cashout"]=true,["cairkan"]=true,["uangkan"]=true,["tarik tunai"]=true}
         local function plain(t)
             return (tostring(t):lower():gsub("<[^>]->",""):gsub("[!%.]","")
                 :gsub("%s+"," "):gsub("^ ",""):gsub(" $",""))
@@ -8494,7 +8495,12 @@ local okCare,errCare=pcall(function()
                     if os.clock()-rec.t>(rec.n>=3 and 120 or 4) then
                         if rec.n>=3 then rec.n=0 end
                         rec.n=rec.n+1 rec.t=os.clock() claimAt[o]=rec
-                        pressLabel(vimService(),o)
+                        -- sembunyikan jendela script sebentar supaya ketukan tidak kena jendela sendiri
+                        local shown=root.Visible
+                        root.Visible=false
+                        pcall(pressLabel,vimService(),o)
+                        task.wait(0.3)
+                        root.Visible=shown
                         say("Klaim: tekan "..o.Text)
                         return
                     end
