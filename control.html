@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXAUD Kontrol Farming</title>
+<style>
+  body{margin:0;background:#0b0f0c;color:#e8f0ea;font:15px/1.4 system-ui,sans-serif}
+  main{max-width:620px;margin:0 auto;padding:16px}
+  h1{font-size:20px;margin:4px 0 14px} h2{font-size:14px;color:#4dff6a;margin:20px 0 8px}
+  .card{background:#141b16;border:1px solid #223026;border-radius:12px;padding:12px;margin-bottom:10px}
+  label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
+  label.col{flex-direction:column;align-items:stretch;gap:4px}
+  input,select,button{font:inherit;color:inherit;background:#1d2720;border:1px solid #2e4034;border-radius:8px;padding:9px}
+  button{cursor:pointer} button.primary{background:#1f9c39;border-color:#1f9c39;font-weight:600}
+  button.danger{background:#6d2222;border-color:#6d2222}
+  .row{display:flex;gap:8px;flex-wrap:wrap} .row>*{flex:1}
+  code{display:block;background:#000;border-radius:8px;padding:10px;word-break:break-all;font-size:12px}
+  pre{white-space:pre-wrap;font-size:12px;margin:8px 0 0;color:#a8bcae}
+  small{color:#8aa092} #msg{min-height:20px;color:#ffd166;margin:8px 0} [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>EXAUD Kontrol Farming</h1>
+  <div id="msg" role="status"></div>
+
+  <form id="login" class="card">
+    <label class="col">Email<input id="email" type="email" required autocomplete="username"></label>
+    <label class="col">Password<input id="password" type="password" required autocomplete="current-password"></label>
+    <button class="primary" style="width:100%">Masuk</button>
+    <small>Pakai akun Supabase yang sama dengan vault.</small>
+  </form>
+
+  <div id="panel" hidden>
+    <div class="card">
+      <div class="row"><select id="device" aria-label="Pilih HP"></select></div>
+      <div class="row" style="margin-top:8px">
+        <button id="add">+ Tambah HP</button><button id="remove" class="danger">Hapus HP</button><button id="logout">Keluar</button>
+      </div>
+    </div>
+
+    <div id="detail" hidden>
+      <div class="card">
+        <strong id="seen">Belum pernah tersambung</strong>
+        <pre id="status"></pre>
+      </div>
+
+      <div class="card">
+        <small>Sekali saja: jalankan baris ini di editor Delta pada HP tersebut. Jangan bagikan.</small>
+        <code id="setup"></code>
+        <button id="copy" style="margin-top:8px">Salin</button>
+      </div>
+
+      <form id="settings">
+        <h2>ON / OFF</h2>
+        <div class="card" id="toggles"></div>
+        <h2>PET</h2>
+        <div class="card" id="petFields"></div>
+        <h2>AUTO BELI</h2>
+        <div class="card" id="buyFields"></div>
+        <h2>BUKA BOX</h2>
+        <div class="card" id="openFields"></div>
+        <button class="primary" style="width:100%">SIMPAN</button>
+        <small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 30 detik.</small>
+      </form>
+
+      <h2>PERINTAH SEKALI JALAN</h2>
+      <div class="card">
+        <small>Pembelian dan pembukaan box tidak bisa dibatalkan.</small>
+        <div class="row" style="margin-top:8px"><button id="buyNow">Beli sekarang</button><button id="buyStop" class="danger">Stop beli</button></div>
+        <div class="row" style="margin-top:8px"><button id="openNow">Buka box sekarang</button><button id="openStop" class="danger">Stop buka</button></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+  // Kunci publik (publishable) yang sama dengan web vault. Data dilindungi login + RLS.
+  const URL_BASE = "https://nzcnrainwijanjehiuqp.supabase.co";
+  const KEY = "sb_publishable_EhX6VaGJYoPzZVkHfUXl2w_TnZo8HS4";
+  const TOGGLES = [["care","Auto Care"],["petpen","Pet Pen"],["event","Auto Event"],["minigame","Minigame"],
+    ["rink","Balap 10 menit"],["presents","Buka hadiah pohon"],["automulai","Auto mulai"],
+    ["agepot","Age Potion (memakai potion)"],["fuse","Auto Fuse (pet melebur)"]];
+  const PET = [["pets","Pet yang dibesarkan (urut, pisah koma)"],["eggs","Telur yang ditetaskan"],
+    ["pen","Pet Pen: hanya pet / rarity ini"],["never","Pet Pen: jangan pernah"],["peneggs","Telur untuk pen"],
+    ["age","Pet yang diberi potion"],["nofuse","Pet yang tidak boleh di-fuse"],["report","Pet yang dilaporkan"]];
+  const BUY = [["buyList","Nama pet / egg / box"],["buyCount","Jumlah per nama"],["buyKeep","Sisakan minimal Bucks"]];
+  const OPEN = [["openList","Nama box"],["openCount","Jumlah dibuka per nama"]];
+  const $ = id => document.getElementById(id);
+  const say = text => { $("msg").textContent = text || ""; };
+  let session = null, devices = [];
+  try { session = JSON.parse(localStorage.getItem("exaud.control.session")); } catch {}
+  const keep = () => { try { session ? localStorage.setItem("exaud.control.session", JSON.stringify(session))
+    : localStorage.removeItem("exaud.control.session"); } catch {} };
+
+  async function auth(grant, body) {
+    const r = await fetch(`${URL_BASE}/auth/v1/token?grant_type=${grant}`, {method:"POST",
+      headers:{apikey:KEY,"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error_description || data.msg || "Login gagal");
+    session = {access:data.access_token, refresh:data.refresh_token}; keep();
+  }
+  async function api(path, method = "GET", body, retried) {
+    const r = await fetch(`${URL_BASE}/rest/v1/${path}`, {method, body: body && JSON.stringify(body),
+      headers:{apikey:KEY, Authorization:`Bearer ${session.access}`, "Content-Type":"application/json", Prefer:"return=representation"}});
+    if (r.status === 401 && !retried) {
+      try { await auth("refresh_token", {refresh_token: session.refresh}); }
+      catch (e) { session = null; keep(); show(); throw new Error("Sesi habis, masuk lagi"); }
+      return api(path, method, body, true);
+    }
+    const data = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((data && data.message) || `Gagal (${r.status}). Sudah menjalankan farm_control.sql?`);
+    return data;
+  }
+  const guard = fn => async event => { if (event) event.preventDefault(); try { say(""); await fn(); } catch (e) { say(e.message); } };
+  const current = () => devices.find(d => d.id === $("device").value);
+
+  function build() {
+    for (const [id, text] of TOGGLES) {
+      const label = document.createElement("label"), select = document.createElement("select");
+      select.id = "f_" + id;
+      for (const [value, name] of [["","Biarkan"],["on","ON"],["off","OFF"]]) select.add(new Option(name, value));
+      label.append(text, select); $("toggles").append(label);
+    }
+    const mode = document.createElement("label"), pick = document.createElement("select");
+    pick.id = "f_mode";
+    for (const [value, name] of [["","Biarkan"],["PET","Besarkan pet"],["EGG","Tetaskan telur"]]) pick.add(new Option(name, value));
+    mode.append("Mode farm", pick); $("petFields").append(mode);
+    for (const [list, box] of [[PET,"petFields"],[BUY,"buyFields"],[OPEN,"openFields"]]) for (const [id, text] of list) {
+      const label = document.createElement("label"), input = document.createElement("input");
+      label.className = "col"; input.id = "f_" + id; input.maxLength = 400;
+      label.append(text, input); $(box).append(label);
+    }
+  }
+  const fields = () => [...TOGGLES, ["mode"], ...PET, ...BUY, ...OPEN].map(x => x[0]);
+
+  function fill() {
+    const d = current();
+    $("detail").hidden = !d;
+    if (!d) return;
+    for (const id of fields()) $("f_" + id).value = d.settings[id] || "";
+    $("setup").textContent = `writefile("exaud_web.txt","${d.device_key}")`;
+    showStatus(d);
+  }
+  function showStatus(d) {
+    const s = d.status || {}, age = d.seen_at ? Math.round((Date.now() - new Date(d.seen_at)) / 1000) : null;
+    $("seen").textContent = age === null ? "Belum pernah tersambung"
+      : age < 100 ? "🟢 Tersambung" : `🔴 Terakhir terlihat ${Math.round(age / 60)} menit lalu`;
+    const on = Object.entries(s.tombol || {}).filter(x => x[1]).map(x => x[0]).join(", ");
+    $("status").textContent = age === null ? "" : [`Akun: ${s.akun || "-"}  |  ${s.versi || "-"}`,
+      `Bucks: ${s.bucks ?? "-"}  |  Gingerbread: ${s.gingerbread ?? "-"}`, `Menyala: ${on || "-"}`,
+      "", ...(Array.isArray(s.log) ? s.log : [])].join("\n");
+  }
+  async function load(select) {
+    const keepId = select || $("device").value;
+    devices = await api("farm_devices?select=*&order=name");
+    $("device").replaceChildren(...devices.map(d => new Option(d.name, d.id)));
+    if (devices.some(d => d.id === keepId)) $("device").value = keepId;
+    if (!devices.length) say("Tekan + Tambah HP untuk mulai.");
+    fill();
+  }
+  function show() { $("login").hidden = !!session; $("panel").hidden = !session; }
+  async function save(extra) {
+    const d = current(); if (!d) return;
+    const next = {...d.settings, ...extra};
+    for (const id of fields()) { const v = $("f_" + id).value.trim(); if (v) next[id] = v; else delete next[id]; }
+    const rows = await api(`farm_devices?id=eq.${d.id}`, "PATCH", {settings: next});
+    Object.assign(d, rows[0]);
+    say("Tersimpan. HP akan mengikuti dalam 30 detik.");
+  }
+  const run = (field, sign, question, need) => guard(async () => {
+    if (need && need.some(id => !$("f_" + id).value.trim())) throw new Error("Isi dulu nama dan jumlahnya.");
+    if (question && !confirm(question)) return;
+    await save({[field]: sign * Math.floor(Date.now() / 1000)});
+  });
+
+  build();
+  $("login").onsubmit = guard(async () => {
+    await auth("password", {email: $("email").value.trim(), password: $("password").value});
+    $("password").value = ""; show(); await load();
+  });
+  $("logout").onclick = () => { session = null; keep(); show(); };
+  $("add").onclick = guard(async () => {
+    const name = (prompt("Nama HP (misal 001)") || "").trim().slice(0, 40); if (!name) return;
+    const rows = await api("farm_devices", "POST", {name});
+    await load(rows[0].id);
+  });
+  $("remove").onclick = guard(async () => {
+    const d = current(); if (!d || !confirm(`Hapus ${d.name}?`)) return;
+    await api(`farm_devices?id=eq.${d.id}`, "DELETE"); await load();
+  });
+  $("device").onchange = fill;
+  $("copy").onclick = guard(async () => { await navigator.clipboard.writeText($("setup").textContent); say("Disalin."); });
+  $("settings").onsubmit = guard(async () => {
+    const risky = ["agepot","fuse"].some(id => $("f_" + id).value === "on");
+    if (risky && !confirm("Age Potion / Auto Fuse tidak bisa dibatalkan. Lanjut?")) return;
+    await save({});
+  });
+  $("buyNow").onclick = run("buyRun", 1, "Beli sekarang? Bucks akan terpakai.", ["buyList","buyCount"]);
+  $("buyStop").onclick = run("buyRun", -1);
+  $("openNow").onclick = run("openRun", 1, "Buka box sekarang?", ["openList","openCount"]);
+  $("openStop").onclick = run("openRun", -1);
+  setInterval(async () => {
+    const d = current(); if (!session || !d || document.hidden) return;
+    try { const rows = await api(`farm_devices?id=eq.${d.id}&select=status,seen_at`);
+      if (rows[0]) { Object.assign(d, rows[0]); if (current() === d) showStatus(d); } } catch {}
+  }, 15000);
+  show(); if (session) guard(() => load())();
+})();
+</script>
+</body>
+</html>
