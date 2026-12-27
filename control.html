@@ -45,6 +45,7 @@
   .login-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:center;gap:64px;max-width:1120px;min-height:100vh;margin:auto;padding:35px clamp(24px,5vw,60px)}
   .login-brand{margin-bottom:55px}.login-copy h1{font-size:clamp(35px,5vw,61px);line-height:1.07;letter-spacing:-2px;max-width:640px}.login-copy h1 span{color:var(--green)}.login-copy p{color:var(--muted);font-size:17px;margin-top:21px;max-width:460px}.login-meta{display:flex;gap:18px;margin-top:35px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.login-meta span{display:flex;align-items:center;gap:7px}.login-meta b{color:var(--green)}
   .login-card{padding:32px;background:linear-gradient(150deg,#17231f,#101917);border:1px solid #2a3a34;box-shadow:0 30px 90px #0005}.login-card h2{font-size:25px;letter-spacing:-.6px;margin-bottom:8px}.login-card>p{font-size:14px;color:var(--muted);margin-bottom:25px}.login-card label{display:block;font-size:14px;font-weight:600;margin:16px 0}.login-card input{display:block;margin-top:8px;padding:13px}.login-card button{width:100%;margin:8px 0 15px}
+  .tools-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tool-card{display:grid;align-content:start;gap:12px;min-width:0}.tool-actions{display:flex;flex-wrap:wrap;gap:7px}.tool-actions button{flex:1 1 130px}.tool-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tool-inputs label{font-size:13px;color:var(--muted);display:grid;gap:5px}.tool-report{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted);background:#0b1210;border:1px solid var(--line);padding:12px;border-radius:10px;min-height:40px}.tool-status{font-size:13px;line-height:1.6;color:var(--muted)}.tool-intro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.tool-intro>div{flex:1;min-width:220px}.tool-intro h3{margin-bottom:5px}.tool-intro button{flex-shrink:0}.tool-card hr{border:0;border-top:1px solid var(--line);width:100%}@media(max-width:760px){.tools-grid{grid-template-columns:1fr}.tool-intro button{width:100%}}
   .empty-state{text-align:center;padding:40px 20px}.empty-state p{color:var(--muted);margin:8px 0}
   @media(max-width:1050px){#panel{grid-template-columns:190px minmax(0,1fr)}.sidebar{padding:23px 11px}.nav a{padding:10px 8px}.workspace{padding:28px 22px}.overview-grid{grid-template-columns:1fr}.metric{padding:15px}}
   @media(max-width:760px){#panel{display:block}.sidebar{position:static;height:auto;display:flex;padding:16px 16px 12px;gap:15px;border-right:0;border-bottom:1px solid var(--line)}.sidebar .brand{padding:0}.side-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.side-bottom{margin:0;display:none}.mobile-logout{display:block!important}.nav{display:flex;overflow-x:auto;gap:7px;padding-bottom:2px;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav-label{display:none}.nav a{font-size:13px;gap:7px;padding:9px 12px}.nav-icon{width:auto}.workspace{padding:23px 16px 36px}.header{margin-bottom:17px}.header p{font-size:13px}.header-tag{font-size:11px;padding:5px 8px}.device-bar{padding:15px;gap:12px}.device-picker{flex-basis:100%}.device-actions{width:100%}.device-actions button{flex:1}.metrics{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.metric:first-child{grid-column:1/-1;min-height:112px}.metric{min-height:114px;padding:13px}.metric-value{font-size:25px}.metric-value.account{font-size:23px}.metric-label{font-size:12px}.metric-icon{width:26px;height:26px}.card{padding:16px}.settings-grid,.commands{grid-template-columns:1fr}.section-title{margin-top:25px}.save-bar{flex-direction:column;align-items:stretch;gap:10px}.save-bar button{width:100%}.login-shell{grid-template-columns:1fr;gap:32px;min-height:100dvh;align-content:center;padding:28px 20px}.login-brand{margin-bottom:30px}.login-copy h1{font-size:37px;letter-spacing:-1px}.login-copy p{font-size:15px;margin-top:14px}.login-meta{margin-top:16px}.login-card{padding:23px}.card-title{flex-wrap:wrap}}
@@ -78,6 +79,7 @@
       <a href="#automation"><span class="nav-icon">⚙</span> Automation</a>
       <a href="#pet"><span class="nav-icon">◇</span> Pet Settings</a>
       <a href="#economy"><span class="nav-icon">▤</span> Beli &amp; Buka</a>
+      <a href="#guiTools"><span class="nav-icon">⊞</span> GUI Tools</a>
     </nav>
     <div class="side-bottom"><div class="side-note"><strong>Sinkronisasi perangkat</strong>HP membaca setelan setiap 30 detik.</div><button id="logout">Keluar</button></div>
   </aside>
@@ -113,6 +115,16 @@
       <div class="commands">
         <section class="card command-card"><h3>Pembelian</h3><small>Pembelian menghabiskan Bucks dan tidak dapat dibatalkan.</small><div class="command-buttons"><button id="buyNow">Beli sekarang</button><button id="buyStop" class="danger">Stop beli</button></div></section>
         <section class="card command-card"><h3>Pembukaan Box</h3><small>Pembukaan box tidak dapat dibatalkan.</small><div class="command-buttons"><button id="openNow">Buka box sekarang</button><button id="openStop" class="danger">Stop buka</button></div></section>
+      </div>
+      <div class="section-title" id="guiTools"><h2>GUI Tools</h2><small>Beta 65 Preview</small></div>
+      <section class="card tool-intro"><div><h3>Preview integrasi GUI</h3><div id="toolsReady" class="tool-status">Gunakan script Preview pada HP tes untuk mengaktifkan kontrol tambahan.</div><small>Script stabil tetap tersedia. Gunakan satu perangkat tes dan jangan menjalankan kedua versi bersamaan.</small></div><button id="copyToolsPreview" class="primary" type="button">Salin Auto Connect Preview</button><div id="toolAck" class="tool-status" role="status" aria-live="polite"></div></section>
+      <div class="tools-grid">
+        <section class="card tool-card"><h3>Dashboard &amp; Monitor</h3><div class="tool-report" id="monitorView">Belum ada laporan preview.</div><div class="tool-actions"><button data-tool="monitor_pause">Pause monitor</button><button data-tool="monitor_resume">Resume monitor</button><button data-tool="monitor_refresh">Refresh monitor</button><button data-tool="monitor_reset" data-confirm="Reset baseline sesi monitor?">Reset sesi</button></div><div class="tool-inputs"><label>Interval monitor<select id="monitorInterval"><option value="10">10 detik</option><option value="30" selected>30 detik</option><option value="60">60 detik</option></select></label><button data-tool="monitor_interval">Terapkan interval</button></div></section>
+        <section class="card tool-card"><h3>Farm Tracker &amp; Engine</h3><div class="tool-report" id="engineView">Belum ada laporan preview.</div><div class="tool-inputs"><label>Metrik target<select id="goalMetric"><option value="bucks">Bucks</option><option value="potions">XP Potion</option><option value="gingerbread">Gingerbread</option></select></label><label>Target<input id="goalValue" type="number" min="1" max="1000000000" placeholder="100000"></label></div><button data-tool="set_goal">Simpan target</button><div class="tool-actions"><button data-tool="engine_guide">Live Guide</button><button data-tool="engine_sim">Test Simulation</button><button data-tool="engine_stop">Stop Engine</button></div></section>
+        <section class="card tool-card"><h3>Trade &amp; Auto Trade</h3><div class="tool-report" id="tradeView">Belum ada laporan preview.</div><div class="tool-actions"><button data-tool="trade_scan">Scan inventory</button><button data-tool="trade_clear" data-confirm="Hapus pilihan item lokal? Ini tidak menghapus item dari inventory.">Clear pilihan</button><button class="danger" data-tool="trade_stop">Stop Auto Trade</button></div><small>Preview hanya monitoring, scan, clear dan stop. Pengiriman trade dan start Auto Trade tetap dari GUI lokal saat ini.</small></section>
+        <section class="card tool-card"><h3>Pet Tools</h3><div class="tool-report" id="petToolsView">Belum ada laporan preview.</div><div class="tool-inputs"><label>Mode Fuse<select id="fusePreviewMode"><option value="both">Neon + Mega</option><option value="neon">Neon</option><option value="mega">Mega</option></select></label><button data-tool="pet_scan_fuse">Scan Fuse</button><label>Rarity recycle<select id="recycleRarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="ultra_rare">Ultra Rare</option><option value="legendary">Legendary</option></select></label><label>Nama pet (opsional)<input id="recycleName" maxlength="80"></label><label>Sisakan per jenis<input id="recycleKeep" type="number" min="0" max="100000" value="4"></label><label>Maksimal preview<input id="recycleLimit" type="number" min="1" max="1000" value="100"></label></div><button data-tool="pet_scan_recycle">Scan Recycle (preview)</button><small>Scan tidak melakukan fuse atau recycle. Eksekusi permanen tetap memerlukan konfirmasi lokal.</small></section>
+        <section class="card tool-card"><h3>Event &amp; Lokasi</h3><div class="tool-actions"><button data-tool="event_scan">Scan event</button><button data-tool="event_inspect">Pindai event</button><button data-tool="shop_catalog">Daftar nama barang</button></div><small>Hasil pindai file asli tetap di workspace HP.</small><hr><h3>Simpan posisi saat ini</h3><div class="tool-actions"><button data-tool="save_camping" data-confirm="Simpan posisi HP sekarang sebagai lokasi camping?">Camping</button><button data-tool="save_playground" data-confirm="Simpan posisi HP sekarang sebagai playground?">Playground</button><button data-tool="save_pool" data-confirm="Simpan posisi HP sekarang sebagai Pool Party?">Pool Party</button><button data-tool="save_beach" data-confirm="Simpan posisi HP sekarang sebagai Beach Party?">Beach Party</button><button data-tool="save_cafe" data-confirm="Simpan posisi HP sekarang sebagai Cat Cafe?">Cat Cafe</button><button data-tool="save_tree" data-confirm="Simpan posisi HP sekarang sebagai pohon?">Pohon</button><button data-tool="save_race" data-confirm="Simpan posisi HP sekarang sebagai titik start balap?">Start balap</button><button data-tool="record_route" data-confirm="Ubah status rekam rute pada HP? Periksa posisi dan rekaman di GUI.">Rekam / selesai rute</button></div></section>
+        <section class="card tool-card"><h3>Settings &amp; Webhook</h3><div class="tool-report" id="settingsView">Belum ada laporan preview.</div><div class="tool-inputs"><label>Opacity GUI %<input id="guiOpacity" type="number" min="20" max="100" value="100"></label><button data-tool="ui_opacity">Terapkan opacity</button><label>Notifikasi<select id="guiSound"><option value="on">ON</option><option value="off">OFF</option></select></label><button data-tool="ui_sound">Terapkan suara</button><label>Ukuran grid<select id="guiGrid"><option value="normal">Normal</option><option value="compact">Compact</option></select></label><button data-tool="ui_grid">Terapkan grid</button></div><div class="tool-actions"><button data-tool="webhook_toggle" data-confirm="Ubah status webhook yang sudah dikonfigurasi lokal?">Toggle webhook</button><button data-tool="language_toggle">Toggle bahasa</button><button data-tool="ui_rejoin" data-confirm="Rejoin akan memutus koneksi sementara. Lanjut?">Rejoin server</button></div><small>URL webhook tetap tersimpan lokal dan tidak dikirim ke web.</small></section>
       </div>
     </div>
   </main>
@@ -202,6 +214,50 @@
     const on = Object.entries(s.tombol || {}).filter(x => x[1]).map(x => x[0]).join(", ");
     $("activeFeatures").textContent = on || "—";
     $("status").textContent = Array.isArray(s.log) && s.log.length ? s.log.join("\n") : "Belum ada log.";
+    renderTools(d);
+  }
+  function renderTools(d) {
+    const t = d.status?.tools, v=t?.views || {};
+    const connected=!!d.seen_at && (Date.now()-new Date(d.seen_at).getTime()) < 100000;
+    const ready=connected && t?.api===1;
+    $("toolsReady").textContent=ready?"Preview aktif — kontrol tambahan tersedia.":"Preview belum tersambung. Jalankan Auto Connect Preview pada HP tes.";
+    for(const b of document.querySelectorAll("[data-tool]")) b.disabled=!ready || !t?.actions?.[b.dataset.tool];
+    const fmt=(obj, keys)=>keys.map(([k,label])=>label+": "+(obj?.[k]??"—")).join("\n");
+    $("monitorView").textContent=v.monitor ? fmt(v.monitor,[["bucks","Bucks"],["potions","XP Potion"],["gingerbread","Gingerbread"],["tickets","Recycler Tickets"],["pets","Pets"],["eggs","Eggs"],["interval","Interval"],["uptime","Uptime"]]) : "Belum ada laporan preview.";
+    $("engineView").textContent=v.engine ? fmt(v.engine,[["mode","Mode"],["state","Status"]])+"\nNeeds: "+((Array.isArray(v.monitor?.needs)?v.monitor.needs.join(", "):"")||"—")+"\nTarget: "+Object.entries(v.monitor?.goals||{}).map(([k,n])=>k+": "+n).join(", ") : "Belum ada laporan preview.";
+    $("tradeView").textContent=v.trade ? fmt(v.trade,[["stage","Status"],["completed","Trade selesai"],["selected","Item dipilih"],["totalTypes","Jenis item"]])+"\n"+(Array.isArray(v.trade.items)?v.trade.items:[]).filter(x=>x&&typeof x==="object").map(x=>x.name+" • "+x.count).join("\n") : "Belum ada laporan preview.";
+    $("petToolsView").textContent=v.pets ? (v.pets.summary||"—")+"\n"+(Array.isArray(v.pets.rows)?v.pets.rows:[]).join("\n") : "Belum ada laporan preview.";
+    $("settingsView").textContent=v.settings ? fmt(v.settings,[["opacity","Opacity"],["sound","Notifikasi"],["grid","Grid"]]) : "Belum ada laporan preview.";
+    const result=t?.result, cmd=d.settings?.webToolCommand;
+    $("toolAck").textContent=cmd && result?.id===cmd.id ? "Perintah "+result.action+": "+result.state+" — "+(result.message||"") : cmd && Date.now()/1000-cmd.issued<180 ? "Menunggu perangkat menerima perintah: "+cmd.action : "";
+  }
+  const payloadFor=(action)=>{
+    if(action==="monitor_interval")return {seconds:Number($("monitorInterval").value)};
+    if(action==="set_goal")return {metric:$("goalMetric").value,value:Number($("goalValue").value)};
+    if(action==="pet_scan_fuse")return {mode:$("fusePreviewMode").value};
+    if(action==="pet_scan_recycle")return {rarity:$("recycleRarity").value,name:$("recycleName").value,keep:Number($("recycleKeep").value),limit:Number($("recycleLimit").value)};
+    if(action==="ui_opacity")return {value:Number($("guiOpacity").value)};
+    if(action==="ui_sound")return {value:$("guiSound").value};
+    if(action==="ui_grid")return {value:$("guiGrid").value};
+    return {};
+  };
+  let toolSending=false;
+  async function sendTool(action,payload) {
+    const d=current();
+    if(!d||toolSending) return;
+    toolSending=true;
+    try{
+      const fresh=(await api("farm_devices?id=eq."+d.id+"&select=settings,status,seen_at"))?.[0];
+      if(!fresh||current()!==d)throw new Error("Perangkat berubah. Coba lagi.");
+      if(!fresh.seen_at||Date.now()-new Date(fresh.seen_at).getTime()>=100000||fresh.status?.tools?.api!==1||!fresh.status.tools.actions?.[action])throw new Error("Aksi belum didukung atau Preview belum tersambung.");
+      const previous=fresh.settings?.webToolCommand, ack=fresh.status.tools.result;
+      if(previous && Date.now()/1000-previous.issued<180 && (ack?.id!==previous.id||ack.state==="running"))throw new Error("Perintah sebelumnya belum selesai. Tunggu sinkronisasi.");
+      const cmd={id:crypto.randomUUID(),issued:Math.floor(Date.now()/1000),action,payload};
+      const rows=await api("farm_devices?id=eq."+d.id,"PATCH",{settings:{...fresh.settings,webToolCommand:cmd}});
+      if(!rows?.[0])throw new Error("Perintah tidak tersimpan.");
+      Object.assign(d,rows[0]); if(current()===d)renderTools(d);
+      say("Perintah GUI terkirim. Tunggu laporan berikutnya.");
+    } finally {toolSending=false;}
   }
   async function load(select) {
     const keepId = select || $("device").value;
@@ -227,7 +283,7 @@
   });
 
   function updateNavigation() {
-    const selected = ["#overview","#automation","#pet","#economy"].includes(location.hash) ? location.hash : "#overview";
+    const selected = ["#overview","#automation","#pet","#economy","#guiTools"].includes(location.hash) ? location.hash : "#overview";
     document.querySelectorAll(".nav a").forEach(link => {
       if (link.getAttribute("href") === selected) link.setAttribute("aria-current","location");
       else link.removeAttribute("aria-current");
@@ -252,6 +308,20 @@
   });
   $("device").onchange = fill;
   $("copy").onclick = guard(async () => { await navigator.clipboard.writeText($("setup").textContent); say("Script Auto Connect disalin. Jalankan sekali pada HP pengujian."); });
+  $("copyToolsPreview").onclick=guard(async()=>{
+    const d=current(); if(!d)return;
+    if(!confirm("Gunakan Preview hanya di HP tes. Jangan menjalankan versi stabil dan preview bersamaan. Lanjut salin?"))return;
+    await navigator.clipboard.writeText(`writefile("exaud_web.txt","${d.device_key}");\nloadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/main/exaud-web-tools-preview.lua"))()`);
+    say("Auto Connect Preview disalin.");
+  });
+  for(const b of document.querySelectorAll("[data-tool]")){
+    b.disabled=true;
+    b.onclick=guard(async()=>{
+      if(b.disabled)return;
+      if(b.dataset.confirm && !confirm(b.dataset.confirm))return;
+      await sendTool(b.dataset.tool,payloadFor(b.dataset.tool));
+    });
+  }
   $("settings").onsubmit = guard(async () => {
     const risky = ["agepot","fuse"].some(id => $("f_" + id).value === "on");
     if (risky && !confirm("Age Potion / Auto Fuse tidak bisa dibatalkan. Lanjut?")) return;
