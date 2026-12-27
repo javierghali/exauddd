@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 64"
+local VERSION="Kaitun V1.0 Beta 65"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -166,6 +166,7 @@ local function allCatFilter()
     return out
 end
 
+local WebTools={actions={},views={},result=nil}
 local Config={
     _v=CFG_VER,
     opacity=1,
@@ -719,7 +720,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 64 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 65 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -3417,6 +3418,8 @@ local function rows(values)
     for _,o in ipairs(scroll:GetChildren()) do
         if o:IsA("TextLabel") then o:Destroy() end
     end
+    WebTools.petRows={}
+    for i=1,math.min(#values,8) do WebTools.petRows[i]=tostring(values[i]):sub(1,140) end
     local view=values
     if #view==0 then view={"No matching pets."} end
     for i,t in ipairs(view) do
@@ -3513,6 +3516,27 @@ scan.MouseButton1Click:Connect(function()
     local ok,err=pcall(refreshPreview)
     if not ok then preview=nil; rows({}); notice(tostring(err),C.red) end
 end)
+WebTools.actions.pet_scan_fuse=function(p)
+    if petWork then error("Pet Tools sedang berjalan",0) end
+    switch("fuse")
+    fuseMode=({both=true,neon=true,mega=true})[p.mode] and p.mode or "both"
+    includeSpecial=false
+    paint() invalidate() refreshPreview()
+end
+WebTools.actions.pet_scan_recycle=function(p)
+    if petWork then error("Pet Tools sedang berjalan",0) end
+    if not ({common=true,uncommon=true,rare=true,ultra_rare=true,legendary=true})[p.rarity] then error("Pilih rarity",0) end
+    local keep,limit=tonumber(p.keep),tonumber(p.limit)
+    if not keep or not limit or keep<0 or keep>100000 or limit<1 or limit>1000 or keep%1~=0 or limit%1~=0 then error("Batas tidak valid",0) end
+    switch("recycle")
+    rarities={} rarities[p.rarity]=true
+    nameBox.Text=tostring(p.name or ""):sub(1,80)
+    keepBox.Text=tostring(keep) limitBox.Text=tostring(limit)
+    paint() invalidate() refreshPreview()
+end
+WebTools.views.pets=function()
+    return {busy=petWork,mode=mode,summary=tostring(status.Text):sub(1,160),rows=WebTools.petRows or {}}
+end
 local function canRun()
     if not gui.Parent or cancelled or trBusy or instAdding or atRunning or autoWorkerActive then return false end
     local app=gta()
@@ -4974,6 +4998,26 @@ do
             status.Text="Session reset • waiting for next reading"
             for _,c in pairs(cards) do c.detail.Text="Awaiting fresh baseline" end
         end)
+        WebTools.actions.monitor_pause=function() tracking=false toggle.Text="RESUME MONITOR" status.Text="Paused" end
+        WebTools.actions.monitor_resume=function() tracking=true requested=true toggle.Text="PAUSE MONITOR" end
+        WebTools.actions.monitor_refresh=function() requested=true end
+        WebTools.actions.monitor_reset=function() start=time() base={} requested=true end
+        WebTools.actions.monitor_interval=function(p)
+            local n=tonumber(p.seconds)
+            if n~=10 and n~=30 and n~=60 then error("Interval tidak valid",0) end
+            interval=n Config.kaitun_interval=n scfg() frequency.Text="POLL "..n.."s"
+            if tracking then requested=true end
+        end
+        WebTools.views.monitor=function()
+            local snap=farmSnapshot
+            local r={tracking=tracking,interval=interval,uptime=uptime.Text,operations=operations.Text,goals={}}
+            for _,k in ipairs({"bucks","potions","gingerbread","tickets","pets","eggs"}) do
+                r[k]=cards[k].value.Text
+            end
+            for _,k in ipairs({"bucks","potions","gingerbread"}) do r.goals[k]=Config.kaitun_goals[k] end
+            if snap and snap.needs and type(snap.needs.names)=="table" then r.needs={} for i=1,math.min(#snap.needs.names,12) do r.needs[i]=tostring(snap.needs.names[i]):sub(1,50) end end
+            return r
+        end
         line(dashboard,"FARM TRACKER: goals and pet growth. FARM ENGINE: live guide or test simulation.",188,516,342,58,11,C.amber)
 
         -- FARM PLANNER: same read-only snapshot and polling loop as dashboard.
@@ -5035,7 +5079,7 @@ do
                     fill.BorderSizePixel=0
                     fill.Parent=track
                     corner(fill,5)
-                    goals[k]={progress=progress,fill=fill}
+                    goals[k]={progress=progress,fill=fill,input=input}
                     input.FocusLost:Connect(function()
                         local raw=input.Text
                         if raw=="" then
@@ -5056,6 +5100,13 @@ do
                     end)
                 end
                 line(farm,"PET GROWTH",14,318,522,22,14,C.green,FB)
+                WebTools.actions.set_goal=function(p)
+                    local k=p.metric
+                    if not ({bucks=true,potions=true,gingerbread=true})[k] then error("Target tidak valid",0) end
+                    local n=goalNumber(p.value)
+                    if not n then error("Target harus 1–1000000000",0) end
+                    setGoal(k,n) goals[k].input.Text=tostring(n)
+                end
                 local ageStats=line(farm,"Waiting for inventory",14,341,522,42,12,C.text)
                 local ageDetails=line(farm,"",14,386,522,32,11,C.dim)
                 line(farm,"OBSERVED NEEDS",14,430,522,22,14,C.green,FB)
@@ -5141,6 +5192,10 @@ do
                     startEngine(engine,"mock",time())
                 end)
                 btn("STOP",370,230,166,function() stopEngine(engine) end)
+                WebTools.actions.engine_guide=function() startEngine(engine,"watch",time()) if tracking then requested=true end end
+                WebTools.actions.engine_sim=function() startEngine(engine,"mock",time()) end
+                WebTools.actions.engine_stop=function() stopEngine(engine) end
+                WebTools.views.engine=function() return {running=engine.running,mode=engine.mode,state=tostring(engine.state)} end
                 line(pg,"QUEUE",14,285,522,22,13,C.green,FB)
                 local queue=line(pg,"—",14,310,522,64,12,C.text)
                 line(pg,"ENGINE LOG",14,382,522,22,13,C.green,FB)
@@ -10466,6 +10521,33 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
                 end
             end
         end
+        local farmActions={
+            event_scan="SCAN EVENT",shop_catalog="DAFTAR NAMA BARANG",event_inspect="PINDAI EVENT",
+            webhook_toggle="WEBHOOK: ",language_toggle="TEKS INGGRIS: ",
+            save_race="SIMPAN START (di depan NPC)",record_route="REKAM RUTE",
+            save_tree="SIMPAN POHON",save_camping="SAVE CAMPING",save_playground="SAVE PLAYGROUND",
+            save_pool="SAVE POOL PARTY",save_beach="SAVE BEACH PARTY",save_cafe="SAVE CAT CAFE"
+        }
+        local function applyTool(cmd)
+            if type(cmd)~="table" or type(cmd.id)~="string" or #cmd.id>65 or #cmd.id<8 or cmd.id==S.webToolLastId then return end
+            local issued=tonumber(cmd.issued)
+            if not issued or math.abs(os.time()-issued)>180 then return end
+            local action=cmd.action
+            if type(action)~="string" then return end
+            local fn=WebTools.actions[action]
+            if not fn and farmActions[action] then
+                local c=click(farmActions[action])
+                if c then fn=c.fn end
+            end
+            if not fn then return end
+            S.webToolLastId=cmd.id save()
+            WebTools.result={id=cmd.id,action=action,state="running"}
+            task.spawn(function()
+                local ok,e=pcall(fn,type(cmd.payload)=="table" and cmd.payload or {})
+                WebTools.result={id=cmd.id,action=action,state=ok and "done" or "error",message=ok and "Perintah diterima GUI" or tostring(e):sub(1,200)}
+                say("Web Tools: "..action.." "..(ok and "diterima" or "gagal"))
+            end)
+        end
         local function status()
             local out={versi=VERSION,akun=LP.Name,jam=os.date("%H:%M:%S"),tombol={},log={}}
             local d=me()
@@ -10475,6 +10557,16 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
                 if c then out.tombol[t[1]]=isOn(c,t[1]) end
             end
             for i=1,math.min(#logs,8) do out.log[i]=tostring(logs[i]):sub(1,160) end
+            out.tools={api=1,actions={},result=WebTools.result,views={}}
+            for k in pairs(WebTools.actions) do out.tools.actions[k]=true end
+            for k,prefix in pairs(farmActions) do if click(prefix) then out.tools.actions[k]=true end end
+            for k,fn in pairs(WebTools.views) do local ok,v=pcall(fn) if ok then out.tools.views[k]=v end end
+            local HS=game:GetService("HttpService")
+            local ok,json=pcall(function() return HS:JSONEncode(out) end)
+            if not ok or #json>7600 then
+                if out.tools.views.trade then out.tools.views.trade.items={} end
+                if out.tools.views.pets then out.tools.views.pets.rows={} end
+            end
             return out
         end
         local function sync(key)
@@ -10489,6 +10581,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             local cfg=HS:JSONDecode(res.Body or res.body)
             if type(cfg)~="table" then error("kunci perangkat tidak dikenal",0) end
             apply(cfg)
+            applyTool(cfg.webToolCommand)
         end
         task.spawn(function()
             task.wait(60) -- biarkan auto mulai selesai dulu
@@ -10509,6 +10602,55 @@ end)
 if not okCare then logcrash("Auto Care: "..tostring(errCare)) end
 end
 
+WebTools.actions.ui_opacity=function(p)
+    local n=tonumber(p.value)
+    if not n or n<20 or n>100 then error("Opacity harus 20–100",0) end
+    setOp(n/100) fil.Size=UDim2.fromScale(n/100,1) knb.Position=UDim2.new(n/100,-12,0.5,-6) scfg()
+end
+WebTools.actions.ui_sound=function(p)
+    if p.value~="on" and p.value~="off" then error("Nilai tidak valid",0) end
+    Config.notify_sound=p.value=="on"
+    snB.Text=Config.notify_sound and "ON" or "OFF"
+    snB.BackgroundColor3=Config.notify_sound and C.green or C.muted scfg()
+end
+WebTools.actions.ui_grid=function(p)
+    if p.value~="normal" and p.value~="compact" then error("Ukuran tidak valid",0) end
+    local compact=p.value=="compact"
+    gdB.Text=compact and "COMPACT" or "NORMAL"
+    for _,pg in pairs(pages) do
+        for _,ch in ipairs(pg:GetDescendants()) do
+            if ch:IsA("UIGridLayout") and ch.Parent:IsA("ScrollingFrame") then
+                ch.CellSize=compact and UDim2.fromOffset(62,72) or UDim2.fromOffset(76,86)
+            end
+        end
+    end
+    Config.grid_density=p.value scfg()
+end
+WebTools.actions.ui_rejoin=function()
+    if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Selesaikan aktivitas dahulu",0) end
+    TPS:Teleport(game.PlaceId,LP)
+end
+WebTools.actions.trade_scan=function()
+    if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
+    trGrid.refresh() atGrid.refresh()
+end
+WebTools.actions.trade_clear=function()
+    if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
+    trGrid.clear() atGrid.clear()
+end
+WebTools.actions.trade_stop=function() atRunning=false end
+WebTools.views.trade=function()
+    local r={running=atRunning,busy=trBusy or instAdding or autoWorkerActive,completed=tradesDone,stage=prevTxt.Text,selected=atGrid.total(),items={}}
+    local names={}
+    for _,st in pairs(atGrid.stacks()) do
+        if type(st)=="table" and type(st.uniques)=="table" then names[#names+1]={name=tostring(st.name):sub(1,80),count=#st.uniques} end
+    end
+    table.sort(names,function(a,b) return a.name<b.name end)
+    for i=1,math.min(#names,12) do r.items[i]=names[i] end
+    r.totalTypes=#names
+    return r
+end
+WebTools.views.settings=function() return {opacity=math.floor(Config.opacity*100),sound=Config.notify_sound,grid=gdB.Text} end
 setOp(Config.opacity)
 show(pages.dashboard and "dashboard" or "trade")
 
