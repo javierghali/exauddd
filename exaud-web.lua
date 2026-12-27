@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 66"
+local VERSION="Kaitun V1.0 Beta 67"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -720,7 +720,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 66 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 67 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -3553,7 +3553,7 @@ WebTools.actions.pet_scan_fuse=function(p)
     if petWork then error("Pet Tools sedang berjalan",0) end
     switch("fuse")
     fuseMode=({both=true,neon=true,mega=true})[p.mode] and p.mode or "both"
-    includeSpecial=false
+    includeSpecial=p.special=="on"
     paint() invalidate() refreshPreview()
     if preview then preview.web=true end
 end
@@ -10572,7 +10572,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             event_scan="SCAN EVENT",shop_catalog="DAFTAR NAMA BARANG",event_inspect="PINDAI EVENT",
             webhook_toggle="WEBHOOK: ",language_toggle="TEKS INGGRIS: ",
             save_race="SIMPAN START (di depan NPC)",record_route="REKAM RUTE",
-            save_tree="SIMPAN POHON",save_camping="SAVE CAMPING",save_playground="SAVE PLAYGROUND",
+            save_tree="SIMPAN POHON",race_now="BALAP SEKARANG",present_now="BUKA SEKARANG",save_camping="SAVE CAMPING",save_playground="SAVE PLAYGROUND",
             save_pool="SAVE POOL PARTY",save_beach="SAVE BEACH PARTY",save_cafe="SAVE CAT CAFE"
         }
         local function applyTool(cmd)
@@ -10640,7 +10640,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
                     local now=ok and "tersambung" or tostring(e)
                     if now~=last then last=now say("Web: "..now) end
                 end
-                task.wait(30)
+                task.wait(10)
             end
         end)
     end)()

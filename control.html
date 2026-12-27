@@ -22,7 +22,7 @@
   .brand-name{font-size:19px;letter-spacing:.3px;font-weight:800;line-height:1.1}.brand-sub{font-size:11px;letter-spacing:1.25px;color:var(--muted);font-weight:650;margin-top:4px}
   #panel{min-height:100vh;display:grid;grid-template-columns:234px minmax(0,1fr)}
   .sidebar{background:var(--sidebar);border-right:1px solid var(--line);padding:28px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:30px}
-  .sidebar .brand{padding:0 5px}.nav{display:grid;gap:6px}.nav-label{font-size:11px;color:#70857c;letter-spacing:1px;font-weight:700;padding:0 12px 7px}
+  .sidebar .brand{padding:0 5px}.nav{display:grid;gap:4px;min-height:0;overflow-y:auto}.tab{display:grid;gap:14px}.tab .metrics{margin:0}textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:#0d1513;padding:11px 13px;width:100%}.nav-label{font-size:11px;color:#70857c;letter-spacing:1px;font-weight:700;padding:0 12px 7px}
   .nav a{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:9px;color:var(--muted);font-size:14px;font-weight:570;white-space:nowrap}.nav a[aria-current="location"]{background:var(--green-dark);color:var(--green)}.nav a:hover{background:#1b2925;color:var(--ink)}
   .nav-icon{font-size:17px;width:21px;text-align:center;font-weight:600}.side-bottom{margin-top:auto;display:grid;gap:10px}.side-note{padding:12px;border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--muted)}.side-note strong{display:block;color:var(--ink);font-size:13px;margin-bottom:3px}
   .workspace{padding:34px clamp(20px,4vw,54px) 54px;max-width:1520px;width:100%;margin:0 auto;min-width:0}
@@ -51,6 +51,9 @@
   @media(max-width:760px){#panel{display:block}.sidebar{position:static;height:auto;display:flex;padding:16px 16px 12px;gap:15px;border-right:0;border-bottom:1px solid var(--line)}.sidebar .brand{padding:0}.side-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.side-bottom{margin:0;display:none}.mobile-logout{display:block!important}.nav{display:flex;overflow-x:auto;gap:7px;padding-bottom:2px;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav-label{display:none}.nav a{font-size:13px;gap:7px;padding:9px 12px}.nav-icon{width:auto}.workspace{padding:23px 16px 36px}.header{margin-bottom:17px}.header p{font-size:13px}.header-tag{font-size:11px;padding:5px 8px}.device-bar{padding:15px;gap:12px}.device-picker{flex-basis:100%}.device-actions{width:100%}.device-actions button{flex:1}.metrics{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.metric:first-child{grid-column:1/-1;min-height:112px}.metric{min-height:114px;padding:13px}.metric-value{font-size:25px}.metric-value.account{font-size:23px}.metric-label{font-size:12px}.metric-icon{width:26px;height:26px}.card{padding:16px}.settings-grid,.commands{grid-template-columns:1fr}.section-title{margin-top:25px}.save-bar{flex-direction:column;align-items:stretch;gap:10px}.save-bar button{width:100%}.login-shell{grid-template-columns:1fr;gap:32px;min-height:100dvh;align-content:center;padding:28px 20px}.login-brand{margin-bottom:30px}.login-copy h1{font-size:37px;letter-spacing:-1px}.login-copy p{font-size:15px;margin-top:14px}.login-meta{margin-top:16px}.login-card{padding:23px}.card-title{flex-wrap:wrap}}
   @media(min-width:761px){.mobile-logout{display:none}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+  .tools-grid>.card:only-child{grid-column:1/-1}.tool-inputs{align-items:end}.tool-card:only-child .tool-inputs{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.command-buttons{margin-top:12px}
+  @media(min-width:761px){.sidebar{gap:14px;padding-top:18px;padding-bottom:14px}.nav a{padding:8px 12px}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media(min-width:761px) and (max-height:860px){.side-note{display:none}}
 </style>
 </head>
 <body>
@@ -72,18 +75,22 @@
 </div>
 <div id="panel" hidden>
   <aside class="sidebar">
-    <div class="side-top"><a class="brand" href="#overview"><div class="brand-mark">E</div><div><div class="brand-name">EXAUD</div><div class="brand-sub">KAITUN</div></div></a><button class="mobile-logout" id="logoutMobile">Keluar</button></div>
+    <div class="side-top"><a class="brand" href="#dashboard"><div class="brand-mark">E</div><div><div class="brand-name">EXAUD</div><div class="brand-sub">KAITUN</div></div></a><button class="mobile-logout" id="logoutMobile">Keluar</button></div>
     <nav class="nav" aria-label="Navigasi panel">
       <div class="nav-label">CONTROL CENTER</div>
-      <a href="#overview" aria-current="location"><span class="nav-icon">▦</span> Overview</a>
-      <a href="#automation"><span class="nav-icon">⚙</span> Automation</a>
-      <a href="#pet"><span class="nav-icon">◇</span> Pet Settings</a>
-      <a href="#economy"><span class="nav-icon">▤</span> Beli &amp; Buka</a>
-      <a href="#guiTools"><span class="nav-icon">⊞</span> GUI Tools</a>
+      <a href="#dashboard"><span class="nav-icon">▦</span> Dashboard</a>
+      <a href="#tracker"><span class="nav-icon">◎</span> Farm Tracker</a>
+      <a href="#care"><span class="nav-icon">⚙</span> Auto Care</a>
+      <a href="#engine"><span class="nav-icon">▷</span> Farm Engine</a>
+      <a href="#farm"><span class="nav-icon">☰</span> Farm Settings</a>
+      <a href="#shop"><span class="nav-icon">▤</span> Auto Beli</a>
+      <a href="#trade"><span class="nav-icon">⇄</span> Auto Trade</a>
+      <a href="#pets"><span class="nav-icon">◇</span> Pet Tools</a>
+      <a href="#settings"><span class="nav-icon">✦</span> Settings</a>
     </nav>
-    <div class="side-bottom"><div class="side-note"><strong>Sinkronisasi perangkat</strong>HP membaca setelan setiap 30 detik.</div><button id="logout">Keluar</button></div>
+    <div class="side-bottom"><div class="side-note"><strong>Sinkronisasi perangkat</strong>HP membaca setelan setiap 10 detik.</div><button id="logout">Keluar</button></div>
   </aside>
-  <main class="workspace" id="overview">
+  <main class="workspace">
     <header class="header"><div><h1>Kontrol Farming</h1><p>Kelola dan pantau perangkat yang terdaftar.</p></div><span class="header-tag">EXAUD KAITUN</span></header>
     <div id="msg" class="notice" role="status" aria-live="polite"></div>
     <div class="card device-bar">
@@ -92,41 +99,30 @@
     </div>
     <div id="empty" class="card empty-state" hidden><h2>Belum ada perangkat</h2><p>Tambahkan HP untuk memulai.</p></div>
     <div id="detail" hidden>
-      <div class="metrics">
+      <div class="card tool-intro"><div><div id="toolsReady" class="tool-status" role="status" aria-live="polite">Menunggu laporan perangkat.</div><div id="toolAck" class="tool-status" role="status" aria-live="polite"></div></div></div>
+      <form id="settings">
+<div class="tab" data-tab="dashboard">      <div class="metrics">
         <article class="card metric"><div class="metric-label"><span class="metric-icon">◎</span> Akun</div><div id="account" class="metric-value account">—</div><div id="version" class="metric-sub">Belum ada data</div></article>
         <article class="card metric"><div class="metric-label"><span class="metric-icon">$</span> Bucks</div><div id="bucks" class="metric-value">—</div><div class="metric-sub">Laporan terakhir HP</div></article>
         <article class="card metric"><div class="metric-label"><span class="metric-icon">✦</span> Gingerbread</div><div id="ginger" class="metric-value">—</div><div class="metric-sub">Laporan terakhir HP</div></article>
+        <article class="card metric"><div class="metric-label">XP Potion</div><div id="m_potions" class="metric-value">—</div><div class="metric-sub">Laporan terakhir HP</div></article><article class="card metric"><div class="metric-label">Recycler Tickets</div><div id="m_tickets" class="metric-value">—</div><div class="metric-sub">Laporan terakhir HP</div></article><article class="card metric"><div class="metric-label">Pets</div><div id="m_pets" class="metric-value">—</div><div class="metric-sub">Laporan terakhir HP</div></article><article class="card metric"><div class="metric-label">Eggs</div><div id="m_eggs" class="metric-value">—</div><div class="metric-sub">Laporan terakhir HP</div></article>
       </div>
       <div class="overview-grid">
         <article class="card"><div class="card-title"><h3>Aktivitas perangkat</h3><span id="seen" class="connection" data-state="waiting">Belum tersambung</span></div><div id="lastSeen" class="activity-meta">Belum ada laporan perangkat.</div><div class="active-row"><span>Fitur aktif</span><strong id="activeFeatures">—</strong></div><pre id="status">Belum ada log.</pre></article>
-        <article class="card auto-connect"><div class="connect-top"><div class="connect-icon">↗</div><div><h3>Auto Connect</h3><small>Hubungkan perangkat ke panel</small></div></div><p>Salin satu script untuk seluruh kontrol web, lalu jalankan di HP ini. Kunci perangkat tetap tersimpan.</p><button id="copy" class="primary" style="width:100%">Salin Script Auto Connect</button><details><summary>Tampilkan script (rahasia)</summary><code id="setup"></code><small>Jangan bagikan script atau kunci perangkat.</small></details></article>
+        <article class="card auto-connect"><div class="connect-top"><div class="connect-icon">↗</div><div><h3>Auto Connect</h3><small>Hubungkan perangkat ke panel</small></div></div><p>Salin satu script untuk seluruh kontrol web, lalu jalankan di HP ini. Kunci perangkat tetap tersimpan.</p><button type="button" id="copy" class="primary" style="width:100%">Salin Script Auto Connect</button><details><summary>Tampilkan script (rahasia)</summary><code id="setup"></code><small>Jangan bagikan script atau kunci perangkat.</small></details></article>
       </div>
-      <form id="settings">
-        <div class="section-title" id="automation"><h2>Pengaturan farming</h2><small>Perangkat terpilih</small></div>
-        <div class="settings-grid">
-          <section class="card"><h3>Automation</h3><small class="section-desc">Atur status setiap fitur.</small><div class="fields" id="toggles"></div></section>
-          <section class="card" id="pet"><h3>Pet Settings</h3><small class="section-desc">Mode dan daftar pet atau egg.</small><div class="fields" id="petFields"></div></section>
-          <section class="card" id="economy"><h3>Auto Beli</h3><small class="section-desc">Nama, jumlah dan batas Bucks.</small><div class="fields" id="buyFields"></div></section>
-          <section class="card"><h3>Buka Box</h3><small class="section-desc">Nama box dan jumlah untuk dibuka.</small><div class="fields" id="openFields"></div></section>
-        </div>
-        <div class="card save-bar"><small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 30 detik.</small><button class="primary" type="submit">Simpan pengaturan</button></div>
+<div class="tools-grid"><section class="card tool-card"><h3>Dashboard &amp; Monitor</h3><div class="tool-report" id="monitorView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="monitor_pause">Pause monitor</button><button type="button" data-tool="monitor_resume">Resume monitor</button><button type="button" data-tool="monitor_refresh">Refresh monitor</button><button type="button" data-tool="monitor_reset" data-confirm="Reset baseline sesi monitor?">Reset sesi</button></div><div class="tool-inputs"><label>Interval monitor<select id="monitorInterval"><option value="10">10 detik</option><option value="30" selected>30 detik</option><option value="60">60 detik</option></select></label><button type="button" data-tool="monitor_interval">Terapkan interval</button></div></section></div></div>
+<div class="tab" data-tab="tracker" hidden><div class="tools-grid"><section class="card tool-card"><h3>Target farming</h3><div class="tool-report" id="trackerView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Metrik target<select id="goalMetric"><option value="bucks">Bucks</option><option value="potions">XP Potion</option><option value="gingerbread">Gingerbread</option></select></label><label>Target<input id="goalValue" type="number" min="1" max="1000000000" placeholder="100000"></label></div><button type="button" data-tool="set_goal">Simpan target</button></section></div></div>
+<div class="tab" data-tab="care" hidden><div class="settings-grid"><section class="card"><h3>Automation</h3><small class="section-desc">Atur status tiap fitur, lalu Simpan.</small><div class="fields" id="toggles"></div></section><section class="card tool-card"><h3>Simpan posisi saat ini</h3><div class="tool-actions"><button type="button" data-tool="save_camping" data-confirm="Simpan posisi HP sekarang sebagai Camping?">Camping</button><button type="button" data-tool="save_playground" data-confirm="Simpan posisi HP sekarang sebagai Playground?">Playground</button><button type="button" data-tool="save_pool" data-confirm="Simpan posisi HP sekarang sebagai Pool Party?">Pool Party</button><button type="button" data-tool="save_beach" data-confirm="Simpan posisi HP sekarang sebagai Beach Party?">Beach Party</button><button type="button" data-tool="save_cafe" data-confirm="Simpan posisi HP sekarang sebagai Cat Cafe?">Cat Cafe</button></div></section><section class="card tool-card"><h3>Event</h3><div class="tool-actions"><button type="button" data-tool="event_scan">Scan event</button></div></section></div></div>
+<div class="tab" data-tab="engine" hidden><div class="tools-grid"><section class="card tool-card"><h3>Farm Engine</h3><div class="tool-report" id="engineView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="engine_guide">Live Guide</button><button type="button" data-tool="engine_sim">Test Simulation</button><button type="button" data-tool="engine_stop">Stop Engine</button></div></section></div></div>
+<div class="tab" data-tab="farm" hidden><div class="settings-grid"><section class="card"><h3>Pet Settings</h3><small class="section-desc">Mode dan daftar pet atau egg.</small><div class="fields" id="petFields"></div></section><section class="card"><h3>Potion, Fuse, Balap, Hadiah</h3><small class="section-desc">Atur, lalu Simpan.</small><div class="fields" id="toggles2"></div></section><section class="card tool-card"><h3>Balap</h3><small>Berdiri di posisinya dulu di game.</small><div class="tool-actions"><button type="button" data-tool="save_race" data-confirm="Simpan posisi HP sekarang sebagai titik start balap?">Simpan start</button><button type="button" data-tool="record_route" data-confirm="Ubah status rekam rute pada HP?">Rekam / selesai rute</button><button type="button" data-tool="race_now">Balap sekarang</button></div></section><section class="card tool-card"><h3>Hadiah pohon natal</h3><div class="tool-actions"><button type="button" data-tool="save_tree" data-confirm="Simpan posisi HP sekarang sebagai Pohon?">Pohon</button><button type="button" data-tool="present_now">Buka sekarang</button></div></section><section class="card tool-card"><h3>Webhook, bahasa, event</h3><small>Link webhook diisi di HP.</small><div class="tool-actions"><button type="button" data-tool="webhook_toggle" data-confirm="Ubah status webhook yang sudah diisi di HP?">Toggle webhook</button><button type="button" data-tool="language_toggle">Toggle bahasa</button><button type="button" data-tool="event_inspect">Pindai event</button></div></section></div></div>
+<div class="tab" data-tab="shop" hidden><div class="settings-grid"><section class="card"><h3>Auto Beli</h3><small class="section-desc">Nama, jumlah dan batas Bucks.</small><div class="fields" id="buyFields"></div><div class="command-buttons"><button type="button" id="buyNow">Beli sekarang</button><button type="button" id="buyStop" class="danger">Stop beli</button></div></section><section class="card"><h3>Auto Buka Box</h3><small class="section-desc">Pembukaan box tidak dapat dibatalkan.</small><div class="fields" id="openFields"></div><div class="command-buttons"><button type="button" id="openNow">Buka box sekarang</button><button type="button" id="openStop" class="danger">Stop buka</button></div></section><section class="card tool-card"><h3>Katalog</h3><div class="tool-actions"><button type="button" data-tool="shop_catalog">Daftar nama barang</button></div></section></div></div>
+<div class="tab" data-tab="trade" hidden><div class="tools-grid"><section class="card tool-card"><h3>Trade &amp; Auto Trade</h3><small>Trade manual tetap dari HP; dari web pakai Auto Trade.</small><div class="tool-report" id="tradeView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="trade_scan">Scan inventory</button><button type="button" data-tool="trade_clear" data-confirm="Hapus pilihan item lokal? Ini tidak menghapus item dari inventory.">Clear pilihan</button><button type="button" class="danger" data-tool="trade_stop">Stop Auto Trade</button></div><div class="tool-inputs"><label>Item dikirim (satu per baris, Nama:jumlah)<textarea id="tradeItems" rows="4" maxlength="800" placeholder="Dog:4&#10;Neon Cat:1"></textarea></label><button type="button" data-tool="trade_start">Start Auto Trade</button><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_retry">Terapkan retry</button></div><small>Target trade dipilih di HP (halaman AUTO TRADE). Web tidak bisa mengganti target. Nama polos = pet biasa; pakai awalan Neon, Mega, FR, Fly atau Ride untuk varian.</small></section></div></div>
+<div class="tab" data-tab="pets" hidden><div class="tools-grid"><section class="card tool-card"><h3>Pet Tools</h3><div class="tool-report" id="petToolsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Mode Fuse<select id="fusePreviewMode"><option value="both">Neon + Mega</option><option value="neon">Neon</option><option value="mega">Mega</option></select></label><label>Ikutkan pet Fly / Ride<select id="fuseSpecial"><option value="off">Tidak</option><option value="on">Ya</option></select></label><button type="button" data-tool="pet_scan_fuse">Scan Fuse</button><label>Rarity recycle<select id="recycleRarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="ultra_rare">Ultra Rare</option><option value="legendary">Legendary</option></select></label><label>Nama pet (opsional)<input id="recycleName" maxlength="80"></label><label>Sisakan per jenis<input id="recycleKeep" type="number" min="0" max="100000" value="4"></label><label>Maksimal preview<input id="recycleLimit" type="number" min="1" max="1000" value="100"></label></div><button type="button" data-tool="pet_scan_recycle">Scan Recycle (preview)</button><div class="tool-actions"><button type="button" class="danger" data-tool="pet_execute">Jalankan hasil scan</button><button type="button" data-tool="pet_stop">Stop</button></div><small>Scan dulu, periksa jumlahnya, lalu jalankan. Fuse dan recycle tidak bisa dibatalkan.</small></section></div></div>
+<div class="tab" data-tab="settings" hidden><div class="tools-grid"><section class="card tool-card"><h3>Settings</h3><div class="tool-report" id="settingsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Opacity GUI %<input id="guiOpacity" type="number" min="20" max="100" value="100"></label><button type="button" data-tool="ui_opacity">Terapkan opacity</button><label>Notifikasi<select id="guiSound"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="ui_sound">Terapkan suara</button><label>Ukuran grid<select id="guiGrid"><option value="normal">Normal</option><option value="compact">Compact</option></select></label><button type="button" data-tool="ui_grid">Terapkan grid</button></div><div class="tool-actions"><button type="button" data-tool="ui_rejoin" data-confirm="Rejoin akan memutus koneksi sementara. Lanjut?">Rejoin server</button></div></section></div></div>
+<div class="card save-bar" id="saveBar" hidden><small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 10 detik.</small><button class="primary" type="submit">Simpan pengaturan</button></div>
       </form>
-      <div class="section-title"><h2>Perintah sekali jalan</h2></div>
-      <div class="commands">
-        <section class="card command-card"><h3>Pembelian</h3><small>Pembelian menghabiskan Bucks dan tidak dapat dibatalkan.</small><div class="command-buttons"><button id="buyNow">Beli sekarang</button><button id="buyStop" class="danger">Stop beli</button></div></section>
-        <section class="card command-card"><h3>Pembukaan Box</h3><small>Pembukaan box tidak dapat dibatalkan.</small><div class="command-buttons"><button id="openNow">Buka box sekarang</button><button id="openStop" class="danger">Stop buka</button></div></section>
       </div>
-      <div class="section-title" id="guiTools"><h2>GUI Tools</h2><small>Kontrol terintegrasi</small></div>
-      <section class="card tool-intro"><div><h3>Status kontrol GUI</h3><div id="toolsReady" class="tool-status" role="status" aria-live="polite">Menunggu laporan perangkat.</div><small>Semua kontrol yang didukung perangkat tersedia melalui Auto Connect di bagian Overview.</small></div><div id="toolAck" class="tool-status" role="status" aria-live="polite"></div></section>
-      <div class="tools-grid">
-        <section class="card tool-card"><h3>Dashboard &amp; Monitor</h3><div class="tool-report" id="monitorView">Belum ada laporan perangkat.</div><div class="tool-actions"><button data-tool="monitor_pause">Pause monitor</button><button data-tool="monitor_resume">Resume monitor</button><button data-tool="monitor_refresh">Refresh monitor</button><button data-tool="monitor_reset" data-confirm="Reset baseline sesi monitor?">Reset sesi</button></div><div class="tool-inputs"><label>Interval monitor<select id="monitorInterval"><option value="10">10 detik</option><option value="30" selected>30 detik</option><option value="60">60 detik</option></select></label><button data-tool="monitor_interval">Terapkan interval</button></div></section>
-        <section class="card tool-card"><h3>Farm Tracker &amp; Engine</h3><div class="tool-report" id="engineView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Metrik target<select id="goalMetric"><option value="bucks">Bucks</option><option value="potions">XP Potion</option><option value="gingerbread">Gingerbread</option></select></label><label>Target<input id="goalValue" type="number" min="1" max="1000000000" placeholder="100000"></label></div><button data-tool="set_goal">Simpan target</button><div class="tool-actions"><button data-tool="engine_guide">Live Guide</button><button data-tool="engine_sim">Test Simulation</button><button data-tool="engine_stop">Stop Engine</button></div></section>
-        <section class="card tool-card"><h3>Trade &amp; Auto Trade</h3><div class="tool-report" id="tradeView">Belum ada laporan perangkat.</div><div class="tool-actions"><button data-tool="trade_scan">Scan inventory</button><button data-tool="trade_clear" data-confirm="Hapus pilihan item lokal? Ini tidak menghapus item dari inventory.">Clear pilihan</button><button class="danger" data-tool="trade_stop">Stop Auto Trade</button></div><div class="tool-inputs"><label>Item dikirim (satu per baris, Nama:jumlah)<textarea id="tradeItems" rows="4" maxlength="800" placeholder="Dog:4&#10;Neon Cat:1"></textarea></label><button data-tool="trade_start">Start Auto Trade</button><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button data-tool="trade_retry">Terapkan retry</button></div><small>Target trade dipilih di HP (halaman AUTO TRADE). Web tidak bisa mengganti target. Nama polos = pet biasa; pakai awalan Neon, Mega, FR, Fly atau Ride untuk varian.</small></section>
-        <section class="card tool-card"><h3>Pet Tools</h3><div class="tool-report" id="petToolsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Mode Fuse<select id="fusePreviewMode"><option value="both">Neon + Mega</option><option value="neon">Neon</option><option value="mega">Mega</option></select></label><button data-tool="pet_scan_fuse">Scan Fuse</button><label>Rarity recycle<select id="recycleRarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="ultra_rare">Ultra Rare</option><option value="legendary">Legendary</option></select></label><label>Nama pet (opsional)<input id="recycleName" maxlength="80"></label><label>Sisakan per jenis<input id="recycleKeep" type="number" min="0" max="100000" value="4"></label><label>Maksimal preview<input id="recycleLimit" type="number" min="1" max="1000" value="100"></label></div><button data-tool="pet_scan_recycle">Scan Recycle (preview)</button><div class="tool-actions"><button class="danger" data-tool="pet_execute">Jalankan hasil scan</button><button data-tool="pet_stop">Stop</button></div><small>Scan dulu, periksa jumlahnya, lalu jalankan. Fuse dan recycle tidak bisa dibatalkan.</small></section>
-        <section class="card tool-card"><h3>Event &amp; Lokasi</h3><div class="tool-actions"><button data-tool="event_scan">Scan event</button><button data-tool="event_inspect">Pindai event</button><button data-tool="shop_catalog">Daftar nama barang</button></div><small>Hasil pindai file asli tetap di workspace HP.</small><hr><h3>Simpan posisi saat ini</h3><div class="tool-actions"><button data-tool="save_camping" data-confirm="Simpan posisi HP sekarang sebagai lokasi camping?">Camping</button><button data-tool="save_playground" data-confirm="Simpan posisi HP sekarang sebagai playground?">Playground</button><button data-tool="save_pool" data-confirm="Simpan posisi HP sekarang sebagai Pool Party?">Pool Party</button><button data-tool="save_beach" data-confirm="Simpan posisi HP sekarang sebagai Beach Party?">Beach Party</button><button data-tool="save_cafe" data-confirm="Simpan posisi HP sekarang sebagai Cat Cafe?">Cat Cafe</button><button data-tool="save_tree" data-confirm="Simpan posisi HP sekarang sebagai pohon?">Pohon</button><button data-tool="save_race" data-confirm="Simpan posisi HP sekarang sebagai titik start balap?">Start balap</button><button data-tool="record_route" data-confirm="Ubah status rekam rute pada HP? Periksa posisi dan rekaman di GUI.">Rekam / selesai rute</button></div></section>
-        <section class="card tool-card"><h3>Settings &amp; Webhook</h3><div class="tool-report" id="settingsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Opacity GUI %<input id="guiOpacity" type="number" min="20" max="100" value="100"></label><button data-tool="ui_opacity">Terapkan opacity</button><label>Notifikasi<select id="guiSound"><option value="on">ON</option><option value="off">OFF</option></select></label><button data-tool="ui_sound">Terapkan suara</button><label>Ukuran grid<select id="guiGrid"><option value="normal">Normal</option><option value="compact">Compact</option></select></label><button data-tool="ui_grid">Terapkan grid</button></div><div class="tool-actions"><button data-tool="webhook_toggle" data-confirm="Ubah status webhook yang sudah dikonfigurasi lokal?">Toggle webhook</button><button data-tool="language_toggle">Toggle bahasa</button><button data-tool="ui_rejoin" data-confirm="Rejoin akan memutus koneksi sementara. Lanjut?">Rejoin server</button></div><small>URL webhook tetap tersimpan lokal dan tidak dikirim ke web.</small></section>
-      </div>
-    </div>
   </main>
 </div>
 <script>
@@ -176,7 +172,7 @@
       const label = document.createElement("label"), select = document.createElement("select");
       select.id = "f_" + id;
       for (const [value, name] of [["","Biarkan"],["on","ON"],["off","OFF"]]) select.add(new Option(name, value));
-      label.append(text, select); $("toggles").append(label);
+      label.append(text, select); $(["rink","presents","agepot","fuse"].includes(id) ? "toggles2" : "toggles").append(label);
     }
     const mode = document.createElement("label"), pick = document.createElement("select");
     pick.id = "f_mode";
@@ -220,13 +216,15 @@
     const t = d.status?.tools, v=t?.views || {};
     const connected=!!d.seen_at && (Date.now()-new Date(d.seen_at).getTime()) < 100000;
     const ready=connected && t?.api===1;
-    $("toolsReady").textContent=ready?"Tersambung — kontrol GUI aktif.":!connected?"Perangkat belum tersambung. Menunggu laporan HP.":"Perangkat memakai script lama. Jalankan ulang script Auto Connect utama dari Overview.";
+    $("toolsReady").textContent=ready?"Tersambung — kontrol GUI aktif.":!connected?"Perangkat belum tersambung. Menunggu laporan HP.":"Perangkat memakai script lama. Jalankan ulang script Auto Connect dari Dashboard.";
     for(const b of document.querySelectorAll("[data-tool]")) b.disabled=!ready || !t?.actions?.[b.dataset.tool];
     const fmt=(obj, keys)=>keys.map(([k,label])=>label+": "+(obj?.[k]??"—")).join("\n");
     $("monitorView").textContent=v.monitor ? fmt(v.monitor,[["bucks","Bucks"],["potions","XP Potion"],["gingerbread","Gingerbread"],["tickets","Recycler Tickets"],["pets","Pets"],["eggs","Eggs"],["interval","Interval"],["uptime","Uptime"]]) : "Belum ada laporan perangkat.";
     $("engineView").textContent=v.engine ? fmt(v.engine,[["mode","Mode"],["state","Status"]])+"\nNeeds: "+((Array.isArray(v.monitor?.needs)?v.monitor.needs.join(", "):"")||"—")+"\nTarget: "+Object.entries(v.monitor?.goals||{}).map(([k,n])=>k+": "+n).join(", ") : "Belum ada laporan perangkat.";
     $("tradeView").textContent=v.trade ? fmt(v.trade,[["stage","Status"],["completed","Trade selesai"],["target","Target (dipilih di HP)"],["selected","Item dipilih"],["totalTypes","Jenis item"]])+"\n"+(Array.isArray(v.trade.items)?v.trade.items:[]).filter(x=>x&&typeof x==="object").map(x=>x.name+" • "+x.count).join("\n") : "Belum ada laporan perangkat.";
     $("petToolsView").textContent=v.pets ? (v.pets.summary||"—")+"\n"+(Array.isArray(v.pets.rows)?v.pets.rows:[]).join("\n") : "Belum ada laporan perangkat.";
+    for(const k of ["potions","tickets","pets","eggs"]) $("m_"+k).textContent=v.monitor?.[k]??"—";
+    $("trackerView").textContent="Target: "+(Object.entries(v.monitor?.goals||{}).map(([k,n])=>k+": "+n).join(", ")||"—");
     $("settingsView").textContent=v.settings ? fmt(v.settings,[["opacity","Opacity"],["sound","Notifikasi"],["grid","Grid"]]) : "Belum ada laporan perangkat.";
     const result=t?.result, cmd=d.settings?.webToolCommand;
     $("toolAck").textContent=cmd && result?.id===cmd.id ? "Perintah "+result.action+": "+result.state+" — "+(result.message||"") : cmd && Date.now()/1000-cmd.issued<180 ? "Menunggu perangkat menerima perintah: "+cmd.action : "";
@@ -234,7 +232,7 @@
   const payloadFor=(action)=>{
     if(action==="monitor_interval")return {seconds:Number($("monitorInterval").value)};
     if(action==="set_goal")return {metric:$("goalMetric").value,value:Number($("goalValue").value)};
-    if(action==="pet_scan_fuse")return {mode:$("fusePreviewMode").value};
+    if(action==="pet_scan_fuse")return {mode:$("fusePreviewMode").value,special:$("fuseSpecial").value};
     if(action==="pet_scan_recycle")return {rarity:$("recycleRarity").value,name:$("recycleName").value,keep:Number($("recycleKeep").value),limit:Number($("recycleLimit").value)};
     if(action==="trade_accept")return {value:$("tradeAccept").value};
     if(action==="trade_retry")return {value:$("tradeRetry").value};
@@ -292,7 +290,7 @@
     for (const id of fields()) { const v = $("f_" + id).value.trim(); if (v) next[id] = v; else delete next[id]; }
     const rows = await api(`farm_devices?id=eq.${d.id}`, "PATCH", {settings: next});
     Object.assign(d, rows[0]);
-    say("Tersimpan. HP akan mengikuti dalam 30 detik.");
+    say("Tersimpan. HP akan mengikuti dalam 10 detik.");
   }
   const run = (field, sign, question, need) => guard(async () => {
     if (need && need.some(id => !$("f_" + id).value.trim())) throw new Error("Isi dulu nama dan jumlahnya.");
@@ -301,11 +299,15 @@
   });
 
   function updateNavigation() {
-    const selected = ["#overview","#automation","#pet","#economy","#guiTools"].includes(location.hash) ? location.hash : "#overview";
+    const names=[...document.querySelectorAll(".tab")].map(t=>t.dataset.tab);
+    const selected=names.includes(location.hash.slice(1))?location.hash.slice(1):"dashboard";
+    document.querySelectorAll(".tab").forEach(t=>t.hidden=t.dataset.tab!==selected);
+    $("saveBar").hidden=!["care","farm","shop"].includes(selected);
     document.querySelectorAll(".nav a").forEach(link => {
-      if (link.getAttribute("href") === selected) link.setAttribute("aria-current","location");
+      if (link.getAttribute("href") === "#"+selected) link.setAttribute("aria-current","location");
       else link.removeAttribute("aria-current");
     });
+    window.scrollTo(0,0);
   }
   window.addEventListener("hashchange", updateNavigation);
   updateNavigation();
@@ -350,7 +352,7 @@
     const d = current(); if (!session || !d || document.hidden) return;
     try { const rows = await api(`farm_devices?id=eq.${d.id}&select=status,seen_at`);
       if (rows[0]) { Object.assign(d, rows[0]); if (current() === d) showStatus(d); } } catch {}
-  }, 15000);
+  }, 8000);
   show(); if (session) guard(() => load())();
 })();
 </script>
