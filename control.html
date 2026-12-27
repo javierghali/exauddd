@@ -47,9 +47,11 @@
       </div>
 
       <div class="card">
-        <small>Sekali saja: jalankan baris ini di editor Delta pada HP tersebut. Jangan bagikan.</small>
-        <code id="setup"></code>
-        <button id="copy" style="margin-top:8px">Salin</button>
+        <strong>Auto Connect</strong>
+        <p><small>Salin satu script khusus HP ini, lalu jalankan sekali di editor pada perangkat tes. Kunci perangkat tersimpan otomatis dan script langsung dimulai.</small></p>
+        <button id="copy" class="primary" style="width:100%">Salin Script Auto Connect</button>
+        <details style="margin-top:10px"><summary>Tampilkan script (rahasia)</summary><code id="setup"></code></details>
+        <small>Jangan bagikan script atau kunci perangkat.</small>
       </div>
 
       <form id="settings">
@@ -140,7 +142,7 @@
     $("detail").hidden = !d;
     if (!d) return;
     for (const id of fields()) $("f_" + id).value = d.settings[id] || "";
-    $("setup").textContent = `writefile("exaud_web.txt","${d.device_key}")`;
+    $("setup").textContent = `writefile("exaud_web.txt","${d.device_key}");\nloadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/main/exaud-web.lua"))()`;
     showStatus(d);
   }
   function showStatus(d) {
@@ -191,7 +193,7 @@
     await api(`farm_devices?id=eq.${d.id}`, "DELETE"); await load();
   });
   $("device").onchange = fill;
-  $("copy").onclick = guard(async () => { await navigator.clipboard.writeText($("setup").textContent); say("Disalin."); });
+  $("copy").onclick = guard(async () => { await navigator.clipboard.writeText($("setup").textContent); say("Script Auto Connect disalin. Jalankan sekali pada HP pengujian."); });
   $("settings").onsubmit = guard(async () => {
     const risky = ["agepot","fuse"].some(id => $("f_" + id).value === "on");
     if (risky && !confirm("Age Potion / Auto Fuse tidak bisa dibatalkan. Lanjut?")) return;
