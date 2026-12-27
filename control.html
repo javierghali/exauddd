@@ -3,79 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EXAUD Kontrol Farming</title>
+<meta name="theme-color" content="#0b1010">
+<title>EXAUD KAITUN — Control Center</title>
 <style>
-  body{margin:0;background:#0b0f0c;color:#e8f0ea;font:15px/1.4 system-ui,sans-serif}
-  main{max-width:620px;margin:0 auto;padding:16px}
-  h1{font-size:20px;margin:4px 0 14px} h2{font-size:14px;color:#4dff6a;margin:20px 0 8px}
-  .card{background:#141b16;border:1px solid #223026;border-radius:12px;padding:12px;margin-bottom:10px}
-  label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
-  label.col{flex-direction:column;align-items:stretch;gap:4px}
-  input,select,button{font:inherit;color:inherit;background:#1d2720;border:1px solid #2e4034;border-radius:8px;padding:9px}
-  button{cursor:pointer} button.primary{background:#1f9c39;border-color:#1f9c39;font-weight:600}
-  button.danger{background:#6d2222;border-color:#6d2222}
-  .row{display:flex;gap:8px;flex-wrap:wrap} .row>*{flex:1}
-  code{display:block;background:#000;border-radius:8px;padding:10px;word-break:break-all;font-size:12px}
-  pre{white-space:pre-wrap;font-size:12px;margin:8px 0 0;color:#a8bcae}
-  small{color:#8aa092} #msg{min-height:20px;color:#ffd166;margin:8px 0} [hidden]{display:none!important}
+  :root{color-scheme:dark;--bg:#0b1010;--sidebar:#0d1413;--panel:#111a18;--panel2:#15201e;--line:#24312e;--ink:#f1f6f3;--muted:#94a8a1;--green:#48d69b;--green-dark:#112e24;--danger:#f09898;--radius:16px}
+  *{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:30px}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+  h1,h2,h3,p{margin:0} h1{font-size:clamp(27px,4vw,39px);letter-spacing:-1.4px;line-height:1.16;font-weight:680} h2{font-size:20px;letter-spacing:-.45px;font-weight:650} h3{font-size:16px;font-weight:650} small,.muted{color:var(--muted);font-size:13px;line-height:1.6} a{color:inherit;text-decoration:none}
+  [hidden]{display:none!important} button,input,select{font:inherit;color:inherit} button,select{cursor:pointer}
+  button,input,select{border:1px solid var(--line);border-radius:10px;background:#0d1513;padding:11px 13px;min-width:0}
+  button{font-size:14px;font-weight:650;min-height:44px;transition:background .16s,border-color .16s,transform .16s}
+  button:hover{background:#1d2b27;border-color:#40544d} button:active{transform:translateY(1px)}
+  button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+  button.primary{background:var(--green);color:#08251a;border-color:var(--green);font-weight:750}
+  button.primary:hover{background:#79e7b6;border-color:#79e7b6} button.danger{background:#211918;color:var(--danger);border-color:#4a302d}
+  button.danger:hover{background:#392321} input,select{width:100%;font-size:14px;min-height:44px} select{padding-right:32px;appearance:none;background-image:linear-gradient(45deg,transparent 50%,#92a49d 50%),linear-gradient(135deg,#92a49d 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+  .brand{display:flex;gap:12px;align-items:center}.brand-mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#82eec0,#25b87b);color:#052218;display:grid;place-items:center;font-weight:850;font-size:25px;letter-spacing:-2px;box-shadow:0 5px 22px #29bd7530}
+  .brand-name{font-size:19px;letter-spacing:.3px;font-weight:800;line-height:1.1}.brand-sub{font-size:11px;letter-spacing:1.25px;color:var(--muted);font-weight:650;margin-top:4px}
+  #panel{min-height:100vh;display:grid;grid-template-columns:234px minmax(0,1fr)}
+  .sidebar{background:var(--sidebar);border-right:1px solid var(--line);padding:28px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:30px}
+  .sidebar .brand{padding:0 5px}.nav{display:grid;gap:6px}.nav-label{font-size:11px;color:#70857c;letter-spacing:1px;font-weight:700;padding:0 12px 7px}
+  .nav a{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:9px;color:var(--muted);font-size:14px;font-weight:570;white-space:nowrap}.nav a[aria-current="location"]{background:var(--green-dark);color:var(--green)}.nav a:hover{background:#1b2925;color:var(--ink)}
+  .nav-icon{font-size:17px;width:21px;text-align:center;font-weight:600}.side-bottom{margin-top:auto;display:grid;gap:10px}.side-note{padding:12px;border:1px solid var(--line);border-radius:12px;font-size:12px;color:var(--muted)}.side-note strong{display:block;color:var(--ink);font-size:13px;margin-bottom:3px}
+  .workspace{padding:34px clamp(20px,4vw,54px) 54px;max-width:1520px;width:100%;margin:0 auto;min-width:0}
+  .header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:23px}.header p{margin-top:7px;color:var(--muted);font-size:14px}.header-tag{border:1px solid #2b463b;color:var(--green);background:#10251d;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;white-space:nowrap}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .device-bar{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:22px}.device-picker{flex:1;min-width:210px}.device-picker label{display:block;font-size:12px;color:var(--muted);font-weight:650;margin:0 0 7px}.device-actions{display:flex;gap:9px;flex-wrap:wrap}.device-actions button{white-space:nowrap}.device-count{font-size:12px;color:var(--muted);margin-top:7px}
+  .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:30px 0 12px}
+  .metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:14px}
+  .metric{min-height:135px;position:relative;padding:19px;overflow:hidden;isolation:isolate}.metric::before{content:"";position:absolute;width:140px;height:140px;right:-65px;top:-65px;border:20px solid #ffffff04;border-radius:50%;z-index:-1}
+  .metric-label{font-size:13px;color:var(--muted);font-weight:570;display:flex;align-items:center;gap:9px}.metric-icon{display:inline-grid;place-items:center;background:#1e352b;color:#7be5b3;border-radius:8px;width:29px;height:29px;font-size:15px;font-weight:750}
+  .metric:nth-child(3) .metric-icon{background:#342b20;color:#edbf83}.metric-value{font-size:clamp(24px,2.8vw,34px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.8px;margin-top:12px;overflow-wrap:anywhere;line-height:1.2}.metric-value.account{font-size:clamp(18px,2vw,24px)}.metric-sub{margin-top:4px;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+  .overview-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px}.card-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:15px}.connection{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:6px 9px;border-radius:999px;background:#202b27;color:#aebdb7;font-weight:650}.connection::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}.connection[data-state="online"]{color:var(--green);background:#18372b}.connection[data-state="offline"]{color:#f3a3a3;background:#372423}
+  .activity-meta{font-size:12px;color:var(--muted);margin-bottom:13px}.active-row{display:grid;grid-template-columns:auto 1fr;gap:8px;font-size:13px;margin-bottom:13px}.active-row span:first-child{color:var(--muted)}.active-row strong{font-weight:600;overflow-wrap:anywhere}
+  pre,code{display:block;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;background:#0b1210;border:1px solid #22302b;padding:13px;border-radius:10px;color:#bbd6c9} pre{max-height:180px;overflow:auto;min-height:83px}
+  .connect-icon{width:39px;height:39px;display:grid;place-items:center;border-radius:11px;background:#1b382d;color:var(--green);font-size:21px;font-weight:700}.connect-top{display:flex;gap:12px;align-items:center;margin-bottom:15px}.auto-connect p{font-size:14px;color:var(--muted);margin:0 0 16px}.auto-connect details{border-top:1px solid var(--line);padding-top:12px;margin-top:15px}.auto-connect summary{cursor:pointer;color:var(--muted);font-size:13px}.auto-connect code{margin-top:12px}
+  .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.settings-grid .card{min-width:0}.settings-grid h3{margin-bottom:4px}.settings-grid .section-desc{display:block;margin-bottom:12px}
+  .fields{display:grid;gap:0}.fields label{display:flex;align-items:center;justify-content:space-between;gap:13px;margin:0;padding:10px 0;border-bottom:1px solid #ffffff08;font-size:14px;font-weight:550}.fields label:last-child{border-bottom:0}.fields label select{width:124px;flex-shrink:0}.fields #f_mode{width:min(170px,58%)}.fields label.col{flex-direction:column;align-items:stretch;gap:6px}.fields label.col input{width:100%}.fields label.col:last-child{padding-bottom:0}
+  .save-bar{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-top:14px;padding:16px 20px}.save-bar button{min-width:180px}.commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.command-card{display:grid;gap:10px}.command-buttons{display:flex;gap:8px;flex-wrap:wrap}.command-buttons button{flex:1}
+  .notice{padding:12px 15px;border-radius:10px;border:1px solid #365342;background:#14261e;color:#b5e4c7;font-size:14px;margin:0 0 18px;overflow-wrap:anywhere}.notice:empty{display:none}#msg:not(:empty){position:sticky;top:10px;z-index:5}button:disabled{opacity:.45;cursor:not-allowed}
+  .login-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);align-items:center;gap:64px;max-width:1120px;min-height:100vh;margin:auto;padding:35px clamp(24px,5vw,60px)}
+  .login-brand{margin-bottom:55px}.login-copy h1{font-size:clamp(35px,5vw,61px);line-height:1.07;letter-spacing:-2px;max-width:640px}.login-copy h1 span{color:var(--green)}.login-copy p{color:var(--muted);font-size:17px;margin-top:21px;max-width:460px}.login-meta{display:flex;gap:18px;margin-top:35px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.login-meta span{display:flex;align-items:center;gap:7px}.login-meta b{color:var(--green)}
+  .login-card{padding:32px;background:linear-gradient(150deg,#17231f,#101917);border:1px solid #2a3a34;box-shadow:0 30px 90px #0005}.login-card h2{font-size:25px;letter-spacing:-.6px;margin-bottom:8px}.login-card>p{font-size:14px;color:var(--muted);margin-bottom:25px}.login-card label{display:block;font-size:14px;font-weight:600;margin:16px 0}.login-card input{display:block;margin-top:8px;padding:13px}.login-card button{width:100%;margin:8px 0 15px}
+  .empty-state{text-align:center;padding:40px 20px}.empty-state p{color:var(--muted);margin:8px 0}
+  @media(max-width:1050px){#panel{grid-template-columns:190px minmax(0,1fr)}.sidebar{padding:23px 11px}.nav a{padding:10px 8px}.workspace{padding:28px 22px}.overview-grid{grid-template-columns:1fr}.metric{padding:15px}}
+  @media(max-width:760px){#panel{display:block}.sidebar{position:static;height:auto;display:flex;padding:16px 16px 12px;gap:15px;border-right:0;border-bottom:1px solid var(--line)}.sidebar .brand{padding:0}.side-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.side-bottom{margin:0;display:none}.mobile-logout{display:block!important}.nav{display:flex;overflow-x:auto;gap:7px;padding-bottom:2px;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav-label{display:none}.nav a{font-size:13px;gap:7px;padding:9px 12px}.nav-icon{width:auto}.workspace{padding:23px 16px 36px}.header{margin-bottom:17px}.header p{font-size:13px}.header-tag{font-size:11px;padding:5px 8px}.device-bar{padding:15px;gap:12px}.device-picker{flex-basis:100%}.device-actions{width:100%}.device-actions button{flex:1}.metrics{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}.metric:first-child{grid-column:1/-1;min-height:112px}.metric{min-height:114px;padding:13px}.metric-value{font-size:25px}.metric-value.account{font-size:23px}.metric-label{font-size:12px}.metric-icon{width:26px;height:26px}.card{padding:16px}.settings-grid,.commands{grid-template-columns:1fr}.section-title{margin-top:25px}.save-bar{flex-direction:column;align-items:stretch;gap:10px}.save-bar button{width:100%}.login-shell{grid-template-columns:1fr;gap:32px;min-height:100dvh;align-content:center;padding:28px 20px}.login-brand{margin-bottom:30px}.login-copy h1{font-size:37px;letter-spacing:-1px}.login-copy p{font-size:15px;margin-top:14px}.login-meta{margin-top:16px}.login-card{padding:23px}.card-title{flex-wrap:wrap}}
+  @media(min-width:761px){.mobile-logout{display:none}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
 <body>
-<main>
-  <h1>EXAUD Kontrol Farming</h1>
-  <div id="msg" role="status"></div>
-
-  <form id="login" class="card">
-    <label class="col">Email<input id="email" type="email" required autocomplete="username"></label>
-    <label class="col">Password<input id="password" type="password" required autocomplete="current-password"></label>
-    <button class="primary" style="width:100%">Masuk</button>
-    <small>Pakai akun Supabase yang sama dengan vault.</small>
-  </form>
-
-  <div id="panel" hidden>
-    <div class="card">
-      <div class="row"><select id="device" aria-label="Pilih HP"></select></div>
-      <div class="row" style="margin-top:8px">
-        <button id="add">+ Tambah HP</button><button id="remove" class="danger">Hapus HP</button><button id="logout">Keluar</button>
-      </div>
-    </div>
-
-    <div id="detail" hidden>
-      <div class="card">
-        <strong id="seen">Belum pernah tersambung</strong>
-        <pre id="status"></pre>
-      </div>
-
-      <div class="card">
-        <strong>Auto Connect</strong>
-        <p><small>Salin satu script khusus HP ini, lalu jalankan sekali di editor pada perangkat tes. Kunci perangkat tersimpan otomatis dan script langsung dimulai.</small></p>
-        <button id="copy" class="primary" style="width:100%">Salin Script Auto Connect</button>
-        <details style="margin-top:10px"><summary>Tampilkan script (rahasia)</summary><code id="setup"></code></details>
-        <small>Jangan bagikan script atau kunci perangkat.</small>
-      </div>
-
-      <form id="settings">
-        <h2>ON / OFF</h2>
-        <div class="card" id="toggles"></div>
-        <h2>PET</h2>
-        <div class="card" id="petFields"></div>
-        <h2>AUTO BELI</h2>
-        <div class="card" id="buyFields"></div>
-        <h2>BUKA BOX</h2>
-        <div class="card" id="openFields"></div>
-        <button class="primary" style="width:100%">SIMPAN</button>
-        <small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 30 detik.</small>
-      </form>
-
-      <h2>PERINTAH SEKALI JALAN</h2>
-      <div class="card">
-        <small>Pembelian dan pembukaan box tidak bisa dibatalkan.</small>
-        <div class="row" style="margin-top:8px"><button id="buyNow">Beli sekarang</button><button id="buyStop" class="danger">Stop beli</button></div>
-        <div class="row" style="margin-top:8px"><button id="openNow">Buka box sekarang</button><button id="openStop" class="danger">Stop buka</button></div>
-      </div>
-    </div>
+<div id="loginScreen" class="login-shell">
+  <div class="login-copy">
+    <div class="brand login-brand"><div class="brand-mark">E</div><div><div class="brand-name">EXAUD</div><div class="brand-sub">KAITUN · CONTROL CENTER</div></div></div>
+    <h1>Kontrol farming.<br><span>Dalam satu panel.</span></h1>
+    <p>Pantau perangkat, lihat status, dan kelola pengaturan dari mana saja.</p>
+    <div class="login-meta"><span><b>●</b> Sinkronisasi otomatis</span><span><b>●</b> Akses akun Vault</span></div>
   </div>
-</main>
+  <form id="login" class="card login-card">
+    <h2>Selamat datang</h2><p>Masuk dengan akun Supabase Vault milikmu.</p>
+    <div id="loginMsg" class="notice" role="status" aria-live="polite"></div>
+    <label>Email<input id="email" type="email" required autocomplete="username" placeholder="nama@email.com"></label>
+    <label>Password<input id="password" type="password" required autocomplete="current-password" placeholder="Masukkan password"></label>
+    <button class="primary" type="submit">Masuk ke panel</button>
+    <small>Gunakan akun yang sama dengan Vault. Jangan bagikan kredensialmu.</small>
+  </form>
+</div>
+<div id="panel" hidden>
+  <aside class="sidebar">
+    <div class="side-top"><a class="brand" href="#overview"><div class="brand-mark">E</div><div><div class="brand-name">EXAUD</div><div class="brand-sub">KAITUN</div></div></a><button class="mobile-logout" id="logoutMobile">Keluar</button></div>
+    <nav class="nav" aria-label="Navigasi panel">
+      <div class="nav-label">CONTROL CENTER</div>
+      <a href="#overview" aria-current="location"><span class="nav-icon">▦</span> Overview</a>
+      <a href="#automation"><span class="nav-icon">⚙</span> Automation</a>
+      <a href="#pet"><span class="nav-icon">◇</span> Pet Settings</a>
+      <a href="#economy"><span class="nav-icon">▤</span> Beli &amp; Buka</a>
+    </nav>
+    <div class="side-bottom"><div class="side-note"><strong>Sinkronisasi perangkat</strong>HP membaca setelan setiap 30 detik.</div><button id="logout">Keluar</button></div>
+  </aside>
+  <main class="workspace" id="overview">
+    <header class="header"><div><h1>Kontrol Farming</h1><p>Kelola dan pantau perangkat yang terdaftar.</p></div><span class="header-tag">EXAUD KAITUN</span></header>
+    <div id="msg" class="notice" role="status" aria-live="polite"></div>
+    <div class="card device-bar">
+      <div class="device-picker"><label for="device">Perangkat aktif</label><select id="device" aria-label="Pilih HP"></select><div id="deviceCount" class="device-count">0 perangkat terdaftar</div></div>
+      <div class="device-actions"><button id="add" class="primary">+ Tambah HP</button><button id="remove" class="danger">Hapus HP</button></div>
+    </div>
+    <div id="empty" class="card empty-state" hidden><h2>Belum ada perangkat</h2><p>Tambahkan HP untuk memulai.</p></div>
+    <div id="detail" hidden>
+      <div class="metrics">
+        <article class="card metric"><div class="metric-label"><span class="metric-icon">◎</span> Akun</div><div id="account" class="metric-value account">—</div><div id="version" class="metric-sub">Belum ada data</div></article>
+        <article class="card metric"><div class="metric-label"><span class="metric-icon">$</span> Bucks</div><div id="bucks" class="metric-value">—</div><div class="metric-sub">Laporan terakhir HP</div></article>
+        <article class="card metric"><div class="metric-label"><span class="metric-icon">✦</span> Gingerbread</div><div id="ginger" class="metric-value">—</div><div class="metric-sub">Laporan terakhir HP</div></article>
+      </div>
+      <div class="overview-grid">
+        <article class="card"><div class="card-title"><h3>Aktivitas perangkat</h3><span id="seen" class="connection" data-state="waiting">Belum tersambung</span></div><div id="lastSeen" class="activity-meta">Belum ada laporan perangkat.</div><div class="active-row"><span>Fitur aktif</span><strong id="activeFeatures">—</strong></div><pre id="status">Belum ada log.</pre></article>
+        <article class="card auto-connect"><div class="connect-top"><div class="connect-icon">↗</div><div><h3>Auto Connect</h3><small>Hubungkan perangkat ke panel</small></div></div><p>Salin script khusus HP ini dan jalankan sekali di perangkat tes. Kunci disimpan otomatis.</p><button id="copy" class="primary" style="width:100%">Salin Script Auto Connect</button><details><summary>Tampilkan script (rahasia)</summary><code id="setup"></code><small>Jangan bagikan script atau kunci perangkat.</small></details></article>
+      </div>
+      <form id="settings">
+        <div class="section-title" id="automation"><h2>Pengaturan farming</h2><small>Perangkat terpilih</small></div>
+        <div class="settings-grid">
+          <section class="card"><h3>Automation</h3><small class="section-desc">Atur status setiap fitur.</small><div class="fields" id="toggles"></div></section>
+          <section class="card" id="pet"><h3>Pet Settings</h3><small class="section-desc">Mode dan daftar pet atau egg.</small><div class="fields" id="petFields"></div></section>
+          <section class="card" id="economy"><h3>Auto Beli</h3><small class="section-desc">Nama, jumlah dan batas Bucks.</small><div class="fields" id="buyFields"></div></section>
+          <section class="card"><h3>Buka Box</h3><small class="section-desc">Nama box dan jumlah untuk dibuka.</small><div class="fields" id="openFields"></div></section>
+        </div>
+        <div class="card save-bar"><small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 30 detik.</small><button class="primary" type="submit">Simpan pengaturan</button></div>
+      </form>
+      <div class="section-title"><h2>Perintah sekali jalan</h2></div>
+      <div class="commands">
+        <section class="card command-card"><h3>Pembelian</h3><small>Pembelian menghabiskan Bucks dan tidak dapat dibatalkan.</small><div class="command-buttons"><button id="buyNow">Beli sekarang</button><button id="buyStop" class="danger">Stop beli</button></div></section>
+        <section class="card command-card"><h3>Pembukaan Box</h3><small>Pembukaan box tidak dapat dibatalkan.</small><div class="command-buttons"><button id="openNow">Buka box sekarang</button><button id="openStop" class="danger">Stop buka</button></div></section>
+      </div>
+    </div>
+  </main>
+</div>
 <script>
 (() => {
   // Kunci publik (publishable) yang sama dengan web vault. Data dilindungi login + RLS.
@@ -90,7 +131,7 @@
   const BUY = [["buyList","Nama pet / egg / box"],["buyCount","Jumlah per nama"],["buyKeep","Sisakan minimal Bucks"]];
   const OPEN = [["openList","Nama box"],["openCount","Jumlah dibuka per nama"]];
   const $ = id => document.getElementById(id);
-  const say = text => { $("msg").textContent = text || ""; };
+  const say = text => { $("msg").textContent = text || ""; $("loginMsg").textContent = text || ""; };
   let session = null, devices = [];
   try { session = JSON.parse(localStorage.getItem("exaud.control.session")); } catch {}
   const keep = () => { try { session ? localStorage.setItem("exaud.control.session", JSON.stringify(session))
@@ -140,19 +181,27 @@
   function fill() {
     const d = current();
     $("detail").hidden = !d;
+    $("empty").hidden = !!d;
+    $("deviceCount").textContent = devices.length + " perangkat terdaftar";
+    $("remove").disabled = !d;
     if (!d) return;
     for (const id of fields()) $("f_" + id).value = d.settings[id] || "";
     $("setup").textContent = `writefile("exaud_web.txt","${d.device_key}");\nloadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/main/exaud-web.lua"))()`;
     showStatus(d);
   }
   function showStatus(d) {
-    const s = d.status || {}, age = d.seen_at ? Math.round((Date.now() - new Date(d.seen_at)) / 1000) : null;
-    $("seen").textContent = age === null ? "Belum pernah tersambung"
-      : age < 100 ? "🟢 Tersambung" : `🔴 Terakhir terlihat ${Math.round(age / 60)} menit lalu`;
+    const s = d.status || {}, age = d.seen_at ? Math.max(0, Math.round((Date.now() - new Date(d.seen_at)) / 1000)) : null;
+    const format = value => value == null || value === "" ? "—" : typeof value === "number" ? new Intl.NumberFormat("id-ID").format(value) : String(value);
+    $("seen").dataset.state = age === null ? "waiting" : age < 100 ? "online" : "offline";
+    $("seen").textContent = age === null ? "Belum tersambung" : age < 100 ? "Tersambung" : "Tidak tersambung";
+    $("lastSeen").textContent = age === null ? "Belum ada laporan perangkat." : age < 60 ? "Terakhir diperbarui " + age + " detik lalu" : "Terakhir diperbarui " + Math.round(age / 60) + " menit lalu";
+    $("account").textContent = s.akun || "—";
+    $("version").textContent = s.versi || "Belum ada data";
+    $("bucks").textContent = format(s.bucks);
+    $("ginger").textContent = format(s.gingerbread);
     const on = Object.entries(s.tombol || {}).filter(x => x[1]).map(x => x[0]).join(", ");
-    $("status").textContent = age === null ? "" : [`Akun: ${s.akun || "-"}  |  ${s.versi || "-"}`,
-      `Bucks: ${s.bucks ?? "-"}  |  Gingerbread: ${s.gingerbread ?? "-"}`, `Menyala: ${on || "-"}`,
-      "", ...(Array.isArray(s.log) ? s.log : [])].join("\n");
+    $("activeFeatures").textContent = on || "—";
+    $("status").textContent = Array.isArray(s.log) && s.log.length ? s.log.join("\n") : "Belum ada log.";
   }
   async function load(select) {
     const keepId = select || $("device").value;
@@ -162,7 +211,7 @@
     if (!devices.length) say("Tekan + Tambah HP untuk mulai.");
     fill();
   }
-  function show() { $("login").hidden = !!session; $("panel").hidden = !session; }
+  function show() { $("loginScreen").hidden = !!session; $("panel").hidden = !session; }
   async function save(extra) {
     const d = current(); if (!d) return;
     const next = {...d.settings, ...extra};
@@ -177,12 +226,21 @@
     await save({[field]: sign * Math.floor(Date.now() / 1000)});
   });
 
+  function updateNavigation() {
+    const selected = ["#overview","#automation","#pet","#economy"].includes(location.hash) ? location.hash : "#overview";
+    document.querySelectorAll(".nav a").forEach(link => {
+      if (link.getAttribute("href") === selected) link.setAttribute("aria-current","location");
+      else link.removeAttribute("aria-current");
+    });
+  }
+  window.addEventListener("hashchange", updateNavigation);
+  updateNavigation();
   build();
   $("login").onsubmit = guard(async () => {
     await auth("password", {email: $("email").value.trim(), password: $("password").value});
     $("password").value = ""; show(); await load();
   });
-  $("logout").onclick = () => { session = null; keep(); show(); };
+  $("logout").onclick = $("logoutMobile").onclick = () => { session = null; keep(); show(); };
   $("add").onclick = guard(async () => {
     const name = (prompt("Nama HP (misal 001)") || "").trim().slice(0, 40); if (!name) return;
     const rows = await api("farm_devices", "POST", {name});
