@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 67"
+local VERSION="Kaitun V1.0 Beta 68"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -177,6 +177,7 @@ local Config={
     care_spots={},
     pen_history={},
     last_pet="",
+    trade_allow="",
     farm={},
     trade_cats=allCatFilter(),
     auto_cats=allCatFilter()
@@ -720,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 67 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 68 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -2589,6 +2590,58 @@ atCount.TextSize=11
 atCount.TextXAlignment=Enum.TextXAlignment.Right
 atCount.Parent=pAuto
 
+-- ===== DAFTAR USERNAME YANG BOLEH MENERIMA AUTO TRADE (diisi di HP) =====
+local Allow={}
+function Allow.names()
+    local list,seen={},{}
+    for word in tostring(Config.trade_allow or ""):gmatch("[^,%s]+") do
+        local n=word:gsub("^@",""):lower()
+        if n~="" and not seen[n] then seen[n]=true list[#list+1]=n end
+    end
+    return list
+end
+-- hanya username (bukan display name, karena display name bisa ditiru)
+function Allow.ok(plr)
+    local list=Allow.names()
+    if #list==0 then return true end
+    local name=plr and tostring(plr.Name):lower()
+    for _,n in ipairs(list) do if n==name then return true end end
+    return false
+end
+-- pemain di server yang ada di daftar, urut sesuai daftar
+function Allow.online()
+    local out={}
+    local players=game:GetService("Players"):GetPlayers()
+    for _,n in ipairs(Allow.names()) do
+        for _,p in ipairs(players) do
+            if p~=LP and tostring(p.Name):lower()==n then out[#out+1]=p end
+        end
+    end
+    return out
+end
+do
+    local box=Instance.new("TextBox")
+    box.Position=UDim2.fromOffset(230,6)
+    box.Size=UDim2.new(1,-326,0,26)
+    box.BackgroundColor3=C.card
+    box.BorderSizePixel=0
+    box.Font=FN
+    box.TextSize=10
+    box.TextColor3=C.text
+    box.PlaceholderText="Username penerima (pisah koma)"
+    box.ClearTextOnFocus=false
+    box.ClipsDescendants=true
+    box.Text=tostring(Config.trade_allow or "")
+    box.Parent=pAuto
+    corner(box,7)
+    box.FocusLost:Connect(function()
+        Config.trade_allow=box.Text:sub(1,300)
+        scfg()
+        local n=#Allow.names()
+        atLog(n>0 and ("Hanya "..n.." username yang bisa dikirimi") or "Daftar kosong: target bebas",C.green)
+    end)
+end
+
 atAcc.MouseButton1Click:Connect(function()
     autoAccept=not autoAccept
     atAcc.Text=autoAccept and "ACCEPT: ON" or "ACCEPT: OFF"
@@ -2708,6 +2761,21 @@ local function doAuto()
         return
     end
     local target=atPl.get()
+
+    -- dengan daftar username: target kosong / keluar server diisi dari daftar
+    if #Allow.names()>0 and (not target or not target.Parent) then
+        target=Allow.online()[1]
+        if target then
+            atPl.set(target)
+            atLog("Target dari daftar: @"..target.Name,C.green)
+        end
+    end
+
+    if target and not Allow.ok(target) then
+        atLog("@"..target.Name.." tidak ada di daftar username.",C.red)
+        upP("STOPPED","target di luar daftar")
+        return
+    end
 
     if not target or not target.Parent then
         atLog("No valid target.",C.red)
@@ -10686,16 +10754,24 @@ WebTools.actions.trade_clear=function()
     trGrid.clear() atGrid.clear()
 end
 WebTools.actions.trade_stop=function() atRunning=false end
--- Target TIDAK bisa diatur dari web: dipilih di HP, web hanya mencocokkan namanya.
+-- Web hanya bisa memilih target dari daftar username yang diisi di HP.
+-- Tanpa daftar, target tetap yang dipilih di HP.
 WebTools.actions.trade_start=function(p)
     if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
     local target=atPl.get()
-    if not target or not target.Parent then error("Pilih target dulu di HP (halaman AUTO TRADE)",0) end
-    if p.target~=target.Name then error("Target di HP berubah. Cek lagi.",0) end
+    if #Allow.names()>0 then
+        target=nil
+        for _,plr in ipairs(Allow.online()) do if plr.Name==p.target then target=plr end end
+        if not target then error("Username itu tidak ada di daftar atau tidak di server",0) end
+    else
+        if not target or not target.Parent then error("Pilih target dulu di HP (halaman AUTO TRADE)",0) end
+        if p.target~=target.Name then error("Target di HP berubah. Cek lagi.",0) end
+    end
     if type(p.items)~="table" or #p.items<1 or #p.items>20 then error("Isi daftar item",0) end
     atGrid.refresh()
     local ok,why=atGrid.pickNames(p.items)
     if not ok then error(why,0) end
+    atPl.set(target)
     doAuto()
     if not atRunning then error("Auto Trade tidak mulai",0) end
 end
@@ -10726,6 +10802,12 @@ WebTools.views.trade=function()
     r.totalTypes=#names
     local t=atPl.get()
     r.target=t and t.Parent and t.Name or nil
+    r.allow=#Allow.names()
+    local list={}
+    if r.allow>0 then
+        for i,plr in ipairs(Allow.online()) do if i<=10 then list[#list+1]=plr.Name end end
+    elseif r.target then list[1]=r.target end
+    r.targets=list
     r.accept=autoAccept r.retry=autoRetry
     return r
 end
