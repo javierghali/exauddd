@@ -62,6 +62,10 @@
   .r-uncommon{border-top-color:#7ddc8a}.r-rare{border-top-color:#5aa8ff}.r-ultra_rare{border-top-color:#b985ff}.r-legendary{border-top-color:#ffc14d}
   .xfer-list{display:grid;gap:6px;margin:8px 0}.xfer-list label{display:flex;gap:8px;align-items:center;font-size:13px}.xfer-list input{width:auto}
   .tab[data-tab=trade] .tools-grid{grid-template-columns:minmax(0,1fr)}
+  .tab[data-tab=hub] .tools-grid{grid-template-columns:minmax(0,1fr)}.hub-list{display:grid;gap:8px;margin:8px 0}
+  .hub-row{display:grid;grid-template-columns:minmax(0,1fr) 140px 110px;gap:8px;align-items:center;font-size:13px}.hub-rule{display:flex;gap:8px;justify-content:space-between;align-items:center;font-size:13px}
+  .chks{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 10px}.chk{display:flex;gap:6px;align-items:center;font-size:13px}.chk input{width:auto}
+  @media(max-width:760px){.hub-row{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -93,6 +97,7 @@
       <a href="#farm"><span class="nav-icon">☰</span> Farm Settings</a>
       <a href="#shop"><span class="nav-icon">▤</span> Auto Beli</a>
       <a href="#trade"><span class="nav-icon">⇄</span> Auto Trade</a>
+      <a href="#hub"><span class="nav-icon">⇆</span> Trade Hub</a>
       <a href="#pets"><span class="nav-icon">◇</span> Pet Tools</a>
       <a href="#settings"><span class="nav-icon">✦</span> Settings</a>
     </nav>
@@ -137,6 +142,20 @@
 <div class="inv-grid" id="invGrid"></div>
 <div class="tool-actions"><button type="button" data-tool="trade_send">Send Trade</button><button type="button" class="primary" data-tool="trade_start">Start Auto Trade</button></div>
 <div class="tool-inputs"><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_retry">Terapkan retry</button></div><small>Ketuk item untuk menambah 1. Daftar username penerima diisi di HP. Daftar item muncul bertahap, gambarnya menyusul.</small></section></div></div>
+<div class="tab" data-tab="hub" hidden><div class="tools-grid"><section class="card tool-card"><h3>Trade Hub</h3><small>Penerima mendatangi pengirim dan mengambil item yang cocok dengan aturan, berulang sampai dihentikan. Biarkan halaman ini terbuka.</small>
+<div class="tool-report" id="hubCheck"></div><div class="tool-actions"><button type="button" class="primary" id="hubStart">Start</button><button type="button" class="danger" id="hubStop">Stop</button></div></section>
+<section class="card tool-card"><h3>Akun</h3><small>Atur peran tiap HP. Folder dipakai untuk memisahkan kelompok.</small><div id="hubAccounts" class="hub-list"></div></section>
+<section class="card tool-card"><h3>Aturan item</h3><div id="hubRules" class="hub-list"></div>
+<div class="tool-inputs"><label>Kelompok<select id="ruleGroup"><option value="pets">Pets</option><option value="eggs">Eggs</option><option value="food">Food</option><option value="toys">Toys</option><option value="gifts">Gifts</option><option value="strollers">Strollers</option><option value="transport">Vehicles</option><option value="pet_accessories">Pet Wear</option><option value="stickers">Stickers</option><option value="">Semua kelompok</option></select></label>
+<label>Nama item (kosong = semua)<input id="ruleName" list="ruleNames" maxlength="60" placeholder="Clockwork Mouse"><datalist id="ruleNames"></datalist></label>
+<label>Fly<select id="ruleFly"><option value="any">Bebas</option><option value="only">Harus</option><option value="never">Jangan</option></select></label>
+<label>Ride<select id="ruleRide"><option value="any">Bebas</option><option value="only">Harus</option><option value="never">Jangan</option></select></label>
+<label>Sisakan (per jenis)<input id="ruleKeep" type="number" min="0" max="999" value="0"></label></div>
+<small>Varian (tidak dicentang = semua)</small><div class="chks"><label class="chk"><input type="checkbox" class="ruleVariant" value="normal">Normal</label><label class="chk"><input type="checkbox" class="ruleVariant" value="neon">Neon</label><label class="chk"><input type="checkbox" class="ruleVariant" value="mega">Mega</label></div>
+<small>Umur (tidak dicentang = semua)</small><div class="chks"><label class="chk"><input type="checkbox" class="ruleAge" value="1">Newborn</label><label class="chk"><input type="checkbox" class="ruleAge" value="2">Junior</label><label class="chk"><input type="checkbox" class="ruleAge" value="3">Pre-Teen</label><label class="chk"><input type="checkbox" class="ruleAge" value="4">Teen</label><label class="chk"><input type="checkbox" class="ruleAge" value="5">Post-Teen</label><label class="chk"><input type="checkbox" class="ruleAge" value="6">Full Grown</label></div>
+<button type="button" id="ruleAdd">Tambah aturan</button>
+<div class="tool-inputs"><label>Minimum item (1-18)<input id="hubMin" type="number" min="1" max="18" value="1"></label><label>Trade hanya dalam folder yang sama<select id="hubFolders"><option value="off">Tidak</option><option value="on">Ya</option></select></label></div></section>
+<section class="card tool-card"><h3>Aktivitas</h3><div class="tool-inputs"><label>Tampilkan<select id="hubFilter"><option value="">Semua</option><option value="trade">Trade</option><option value="problem">Masalah</option></select></label></div><div class="tool-status" id="hubToday"></div><div class="tool-report" id="hubActivity"></div></section></div></div>
 <div class="tab" data-tab="pets" hidden><div class="tools-grid"><section class="card tool-card"><h3>Pet Tools</h3><div class="tool-report" id="petToolsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Mode Fuse<select id="fusePreviewMode"><option value="both">Neon + Mega</option><option value="neon">Neon</option><option value="mega">Mega</option></select></label><label>Ikutkan pet Fly / Ride<select id="fuseSpecial"><option value="off">Tidak</option><option value="on">Ya</option></select></label><button type="button" data-tool="pet_scan_fuse">Scan Fuse</button><label>Rarity recycle<select id="recycleRarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="ultra_rare">Ultra Rare</option><option value="legendary">Legendary</option></select></label><label>Nama pet (opsional)<input id="recycleName" maxlength="80"></label><label>Sisakan per jenis<input id="recycleKeep" type="number" min="0" max="100000" value="4"></label><label>Maksimal preview<input id="recycleLimit" type="number" min="1" max="1000" value="100"></label></div><button type="button" data-tool="pet_scan_recycle">Scan Recycle (preview)</button><div class="tool-actions"><button type="button" class="danger" data-tool="pet_execute">Jalankan hasil scan</button><button type="button" data-tool="pet_stop">Stop</button></div><small>Scan dulu, periksa jumlahnya, lalu jalankan. Fuse dan recycle tidak bisa dibatalkan.</small></section></div></div>
 <div class="tab" data-tab="settings" hidden><div class="tools-grid"><section class="card tool-card"><h3>Settings</h3><div class="tool-report" id="settingsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Opacity GUI %<input id="guiOpacity" type="number" min="20" max="100" value="100"></label><button type="button" data-tool="ui_opacity">Terapkan opacity</button><label>Notifikasi<select id="guiSound"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="ui_sound">Terapkan suara</button><label>Ukuran grid<select id="guiGrid"><option value="normal">Normal</option><option value="compact">Compact</option></select></label><button type="button" data-tool="ui_grid">Terapkan grid</button></div><div class="tool-actions"><button type="button" data-tool="ui_rejoin" data-confirm="Rejoin akan memutus koneksi sementara. Lanjut?">Rejoin server</button></div></section></div></div>
 <div class="card save-bar" id="saveBar" hidden><small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 10 detik.</small><button class="primary" type="submit">Simpan pengaturan</button></div>
@@ -373,9 +392,12 @@
     },90,"jawaban HP");
   }
   async function takeFrom(receiverId,senderId,items){
+    return deliver(receiverId,senderId,"trade_start",{items,partial:true});
+  }
+  async function deliver(receiverId,senderId,action,payload){
     const sender=await getDevice(senderId), receiver=await getDevice(receiverId);
     const name=receiver?.status?.akun;
-    if(!online(sender)||!sender.status?.server?.job)throw new Error("HP pengirim offline atau scriptnya belum Beta 70.");
+    if(!online(sender)||!sender.status?.server?.job)throw new Error("HP pengirim offline atau scriptnya lama.");
     if(!online(receiver)||!name)throw new Error("HP penerima offline.");
     if(!(sender.status.tools?.views?.trade?.allowNames||[]).includes(name.toLowerCase()))
       throw new Error("Tambahkan "+name+" di kotak Username penerima pada HP "+sender.name+".");
@@ -390,12 +412,137 @@
     await until(async()=>((await getDevice(senderId))?.status?.tools?.views?.trade?.targets||[]).includes(name),90,"pengirim melihat penerima");
     xfer.sender=senderId;
     xlog(sender.name+" mulai mengirim ke "+name);
-    await command(senderId,"trade_start",{target:name,items,partial:true});
+    const before=Number((await getDevice(senderId))?.status?.tools?.views?.trade?.completed)||0;
+    await command(senderId,action,{target:name,...payload});
     await sleep(12000);
     const end=await until(async()=>{ const t=(await getDevice(senderId))?.status?.tools?.views?.trade; return t&&!t.running&&!t.busy?t:null; },900,"trade selesai");
     xfer.sender=null;
     xlog(sender.name+": "+(end.stage||"selesai"));
+    return {trades:Math.max(0,(Number(end.completed)||0)-before),stage:end.stage||"",from:sender.status.akun||sender.name,to:name};
   }
+
+  // ===== TRADE HUB =====
+  const saved=(k,d)=>{try{return JSON.parse(store.get(k))??d}catch(e){return d}};
+  const hub={rules:saved("exaud.hub.rules",[]),log:saved("exaud.hub.log",[]),options:saved("exaud.hub.options",{min:1,folders:"off"}),sig:""};
+  if(!Array.isArray(hub.rules))hub.rules=[]; if(!Array.isArray(hub.log))hub.log=[];
+  const role=d=>d.settings?.hub?.role||"", folder=d=>String(d.settings?.hub?.folder||"");
+  const AGES=["","Newborn","Junior","Pre-Teen","Teen","Post-Teen","Full Grown"];
+  function record(type,text,items){
+    hub.log.unshift({at:Date.now(),type,text,items:items||0}); hub.log.length=Math.min(hub.log.length,200);
+    store.set("exaud.hub.log",JSON.stringify(hub.log)); drawActivity();
+  }
+  function drawActivity(){
+    const filter=$("hubFilter").value, today=new Date().toDateString();
+    const trades=hub.log.filter(x=>x.type==="trade"&&new Date(x.at).toDateString()===today);
+    $("hubToday").textContent="Hari ini: "+trades.reduce((n,x)=>n+(x.trades||1),0)+" kiriman · "+trades.reduce((n,x)=>n+x.items,0)+" item cocok";
+    $("hubActivity").textContent=hub.log.filter(x=>!filter||x.type===filter).slice(0,40).map(x=>new Date(x.at).toLocaleString("id-ID")+"  "+x.text).join("\n")||"Belum ada aktivitas.";
+  }
+  const describe=r=>[r.name||(r.group?r.group:"semua item"),r.variants.length?"varian: "+r.variants.join("/"):"",r.ages.length?"umur: "+r.ages.map(a=>AGES[a]).join("/"):"",
+    r.fly!=="any"?"fly: "+(r.fly==="only"?"harus":"jangan"):"",r.ride!=="any"?"ride: "+(r.ride==="only"?"harus":"jangan"):"","sisakan "+r.keep].filter(Boolean).join(" · ");
+  function drawRules(){
+    $("hubRules").replaceChildren(...hub.rules.map((r,i)=>{
+      const row=document.createElement("div"), text=document.createElement("span"), del=document.createElement("button");
+      row.className="hub-rule"; text.textContent=(i+1)+". "+describe(r); del.type="button"; del.className="danger"; del.textContent="Hapus";
+      del.onclick=()=>{ hub.rules.splice(i,1); store.set("exaud.hub.rules",JSON.stringify(hub.rules)); drawRules(); drawHub(); };
+      row.append(text,del); return row;
+    }));
+    if(!hub.rules.length)$("hubRules").textContent="Belum ada aturan.";
+  }
+  function hubProblems(){
+    const receivers=devices.filter(d=>role(d)==="receiver"), senders=devices.filter(d=>role(d)==="sender"), list=[];
+    if(!receivers.length)list.push("Tambahkan minimal satu penerima.");
+    if(!senders.length)list.push("Tambahkan minimal satu pengirim.");
+    if(!hub.rules.length)list.push("Tambahkan minimal satu aturan item.");
+    for(const s of senders){
+      const allowed=s.status?.tools?.views?.trade?.allowNames;
+      if(!online(s)){ list.push(s.name+" (pengirim) offline."); continue; }
+      const names=receivers.map(account).filter(Boolean);
+      if(names.length&&!names.some(n=>(allowed||[]).includes(n.toLowerCase())))list.push("Di HP "+s.name+", ketik "+names.join(", ")+" di kotak Username penerima.");
+    }
+    return list;
+  }
+  function drawHub(){
+    const problems=hubProblems();
+    $("hubCheck").textContent=xfer.running?"Berjalan…":problems.length?problems.join("\n"):"✔ Siap dijalankan.";
+    const names=[...new Set(inv.items.filter(Boolean).map(it=>it[0].replace(/^(Neon |Mega )?(FR |Fly |Ride )?/,"")))].sort();
+    if($("ruleNames").options.length!==names.length)$("ruleNames").replaceChildren(...names.map(n=>new Option(n)));
+    const sig=JSON.stringify(devices.map(d=>[d.id,d.name,account(d),online(d),role(d),folder(d)]));
+    if(sig===hub.sig||$("hubAccounts").contains(document.activeElement))return; hub.sig=sig;
+    $("hubAccounts").replaceChildren(...devices.map(d=>{
+      const row=document.createElement("div"), text=document.createElement("span"), pick=document.createElement("select"), dir=document.createElement("input");
+      row.className="hub-row"; text.textContent=(account(d)||d.name)+" ("+d.name+") — "+(online(d)?"online":"offline");
+      pick.replaceChildren(new Option("Tidak dipakai",""),new Option("Penerima","receiver"),new Option("Pengirim","sender")); pick.value=role(d);
+      dir.placeholder="Folder"; dir.maxLength=30; dir.value=folder(d);
+      const save=()=>guard(async()=>{
+        const fresh=await getDevice(d.id);
+        const rows=await api("farm_devices?id=eq."+d.id,"PATCH",{settings:{...fresh.settings,hub:{role:pick.value,folder:dir.value.trim()}}});
+        if(rows?.[0])Object.assign(d,rows[0]); hub.sig=""; drawHub();
+      })();
+      pick.onchange=()=>{ pick.blur(); save(); }; dir.onchange=save;
+      dir.onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); dir.blur(); } };
+      row.append(text,pick,dir); return row;
+    }));
+  }
+  async function hubRound(){
+    const all=await api("farm_devices?select=*&order=name")||[];
+    let sent=false;
+    for(const s of all.filter(d=>role(d)==="sender")){
+      if(xfer.stop)throw new Error("Dibatalkan.");
+      try{
+        if(!online(s))continue;
+        const allowed=s.status?.tools?.views?.trade?.allowNames||[];
+        const receivers=all.filter(r=>role(r)==="receiver"&&online(r)&&account(r)&&allowed.includes(account(r).toLowerCase())&&(hub.options.folders!=="on"||folder(r)===folder(s)));
+        if(!receivers.length)continue;
+        await command(s.id,"hub_check",{rules:hub.rules});
+        const fresh=await getDevice(s.id), found=Number(fresh?.status?.tools?.views?.hub?.matching)||0;
+        if(!found)continue;
+        // penerima yang sudah di server itu boleh mengambil walau di bawah minimum
+        const here=receivers.find(r=>r.status?.server?.job===fresh.status?.server?.job);
+        if(!here&&found<hub.options.min)continue;
+        const result=await deliver((here||receivers[0]).id,s.id,"hub_send",{rules:hub.rules});
+        sent=true;
+        if(result.trades>0){ record("trade",result.from+" → "+result.to+": "+result.trades+" trade ("+found+" item cocok)",found); hub.log[0].trades=result.trades; store.set("exaud.hub.log",JSON.stringify(hub.log)); drawActivity(); }
+        else record("problem",result.from+" → "+result.to+": tidak ada trade selesai. "+result.stage);
+      }catch(e){ xfer.sender=null; if(xfer.stop)throw e; record("problem",s.name+": "+e.message); }
+    }
+    return sent;
+  }
+  $("hubStart").onclick=async()=>{
+    if(xfer.running)return;
+    const problems=[];
+    if(!hub.rules.length)problems.push("aturan item");
+    if(!devices.some(d=>role(d)==="receiver"))problems.push("penerima");
+    if(!devices.some(d=>role(d)==="sender"))problems.push("pengirim");
+    if(problems.length)return say("Belum ada "+problems.join(", ")+".");
+    if(!confirm("Trade Hub akan mengirim otomatis:\n"+hub.rules.map(describe).join("\n")+"\nTrade tidak bisa dibatalkan. Start?"))return;
+    xfer.running=true; xfer.stop=false; $("hubStart").disabled=$("xferStart").disabled=true; drawHub();
+    record("info","Trade Hub dimulai");
+    try{
+      for(;;){
+        try{ await hubRound(); }catch(e){ if(xfer.stop)throw e; record("problem",e.message); }
+        for(let i=0;i<30&&!xfer.stop;i++)await sleep(2000);
+        if(xfer.stop)break;
+      }
+    }catch(e){ if(!xfer.stop)record("problem",e.message); }
+    finally{ xfer.running=false; $("hubStart").disabled=$("xferStart").disabled=false; record("info","Trade Hub berhenti"); drawHub(); }
+  };
+  $("hubStop").onclick=()=>$("xferStop").onclick();
+  $("ruleAdd").onclick=()=>{
+    if(hub.rules.length>=30)return say("Maksimal 30 aturan.");
+    const pets=$("ruleGroup").value==="pets"||$("ruleGroup").value==="";
+    hub.rules.push({group:$("ruleGroup").value,name:$("ruleName").value.trim(),
+      variants:pets?[...document.querySelectorAll(".ruleVariant:checked")].map(x=>x.value):[],
+      ages:pets?[...document.querySelectorAll(".ruleAge:checked")].map(x=>Number(x.value)):[],
+      fly:pets?$("ruleFly").value:"any",ride:pets?$("ruleRide").value:"any",keep:Math.max(0,Math.floor(Number($("ruleKeep").value)||0))});
+    store.set("exaud.hub.rules",JSON.stringify(hub.rules)); drawRules(); drawHub();
+  };
+  for(const id of ["ruleName","ruleKeep","hubMin"])$(id).onkeydown=e=>{ if(e.key==="Enter")e.preventDefault(); };
+  const saveOptions=()=>{ hub.options={min:Math.max(1,Math.min(18,Math.floor(Number($("hubMin").value)||1))),folders:$("hubFolders").value}; $("hubMin").value=hub.options.min; store.set("exaud.hub.options",JSON.stringify(hub.options)); };
+  $("hubMin").value=hub.options.min; $("hubFolders").value=hub.options.folders;
+  $("hubMin").onchange=$("hubFolders").onchange=saveOptions;
+  $("hubFilter").onchange=drawActivity;
+  drawRules(); drawActivity();
+
   $("xferStart").onclick=async()=>{
     if(xfer.running)return;
     const receiverId=$("xferReceiver").value;
@@ -426,6 +573,7 @@
 
   function renderTools(d) {
     drawTransfer();
+    drawHub();
     takeInventory(d);
     const t = d.status?.tools, v=t?.views || {};
     const connected=!!d.seen_at && (Date.now()-new Date(d.seen_at).getTime()) < 100000;
@@ -570,9 +718,9 @@
     const d = current(); if (!session || !d || document.hidden) return;
     try { const rows = await api(`farm_devices?id=eq.${d.id}&select=status,seen_at`);
       if (rows[0]) { Object.assign(d, rows[0]); if (current() === d) showStatus(d); } } catch {}
-    try { if (location.hash === "#trade") {
+    try { if (location.hash === "#trade" || location.hash === "#hub") {
       for (const row of await api("farm_devices?select=id,status,seen_at") || []) Object.assign(devices.find(x => x.id === row.id) || {}, row);
-      drawTransfer(); } } catch {}
+      drawTransfer(); drawHub(); } } catch {}
   }, 8000);
   show(); if (session) guard(() => load())();
 })();

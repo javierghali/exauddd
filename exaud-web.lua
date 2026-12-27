@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 71"
+local VERSION="Kaitun V1.0 Beta 72"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -721,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 71 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 72 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -2195,6 +2195,13 @@ local function mkgrid(par,top,bottom,gridId,catpop)
             picked=chosen
             render()
             return true
+        end,
+
+        -- Trade Hub: pilih unique tertentu (hasil aturan item)
+        pickUniques=function(list)
+            STACKS["__hub"]={key="__hub",name="__hub",tag="",category="hub",image="",rarity="",uniques=list}
+            picked={__hub=#list}
+            render()
         end,
 
         get_uniques=function()
@@ -10708,7 +10715,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             if size()>7600 and views.pets then views.pets.rows={} end
             while size()>7600 and #out.log>2 do table.remove(out.log) end
             if size()>7600 then
-                for name in pairs(views) do if name~="trade" and name~="monitor" then views[name]=nil end end
+                for name in pairs(views) do if name~="trade" and name~="monitor" and name~="hub" then views[name]=nil end end
             end
             if WebTools.chunk then
                 local good,inv=pcall(WebTools.chunk,7600-size())
@@ -10801,6 +10808,92 @@ local function webTarget(p)
     end
     return target
 end
+-- ===== TRADE HUB: aturan item dihitung di HP =====
+local function hubMatch(rules)
+    if type(rules)~="table" or #rules<1 or #rules>30 then error("Isi 1 sampai 30 aturan item",0) end
+    local props={}
+    for _,group in pairs((readInventory())) do
+        if type(group)=="table" then
+            for u,item in pairs(group) do
+                if type(item)=="table" then
+                    local id=type(u)=="string" and u or item.unique or item.unique_id
+                    if id then props[id]=type(item.properties)=="table" and item.properties or {} end
+                end
+            end
+        end
+    end
+    local function has(list,value)
+        if type(list)~="table" or #list==0 then return true end
+        for _,x in ipairs(list) do if x==value then return true end end
+        return false
+    end
+    local function flag(want,value)
+        return want=="only" and value or want=="never" and not value or (want~="only" and want~="never")
+    end
+    local function fits(rule,st,p)
+        if tostring(rule.group or "")~="" and rule.group~=st.category then return false end
+        local name=tostring(rule.name or ""):lower()
+        if name~="" and name~=tostring(st.name):lower() then return false end
+        if st.category~="pets" then
+            -- varian / umur / fly / ride hanya berlaku untuk pet
+            return (type(rule.variants)~="table" or #rule.variants==0) and (type(rule.ages)~="table" or #rule.ages==0)
+                and rule.fly~="only" and rule.ride~="only"
+        end
+        local variant=p.mega_neon and "mega" or p.neon and "neon" or "normal"
+        return has(rule.variants,variant) and has(rule.ages,tonumber(p.age) or 1)
+            and flag(rule.fly,not not p.flyable) and flag(rule.ride,not not p.rideable)
+    end
+    local stacks=build_stacks({})
+    local keys={}
+    for key in pairs(stacks) do keys[#keys+1]=key end
+    table.sort(keys)
+    local out,count,kept={},{},{}
+    for _,key in ipairs(keys) do
+        local st=stacks[key]
+        local uniques={}
+        for _,u in ipairs(st.uniques) do uniques[#uniques+1]=u end
+        table.sort(uniques)
+        for _,u in ipairs(uniques) do
+            -- aturan pertama yang cocok yang dipakai, supaya "sisakan" tidak dilangkahi aturan lain
+            for i,rule in ipairs(rules) do
+                if type(rule)=="table" and fits(rule,st,props[u] or {}) then
+                    local group=i.."|"..key
+                    local keep=math.max(0,math.floor(tonumber(rule.keep) or 0))
+                    if (kept[group] or 0)<keep then kept[group]=(kept[group] or 0)+1
+                    elseif u~=Config.last_pet and #out<400 then
+                        out[#out+1]=u count[st.name]=(count[st.name] or 0)+1
+                    end
+                    break
+                end
+            end
+        end
+    end
+    return out,count
+end
+local hubInfo={matching=0,rows={}}
+local function hubStore(list,count)
+    hubInfo={matching=#list,rows={}}
+    for name,n in pairs(count) do
+        if #hubInfo.rows<6 then hubInfo.rows[#hubInfo.rows+1]=tostring(name):sub(1,30).." x"..n end
+    end
+end
+WebTools.views.hub=function() return hubInfo end
+WebTools.actions.hub_check=function(p)
+    hubStore(hubMatch(p.rules))
+end
+WebTools.actions.hub_send=function(p)
+    if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
+    local target=webTarget(p)
+    local list,count=hubMatch(p.rules)
+    hubStore(list,count)
+    if #list==0 then error("Tidak ada item yang cocok",0) end
+    atGrid.refresh()
+    atGrid.pickUniques(list)
+    atPl.set(target)
+    doAuto()
+    if not atRunning then error("Auto Trade tidak mulai",0) end
+end
+
 WebTools.actions.trade_send=function(p)
     if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
     local target=webTarget(p)
