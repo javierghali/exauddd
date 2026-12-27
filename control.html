@@ -463,7 +463,7 @@
   }
   function drawHub(){
     const problems=hubProblems();
-    $("hubCheck").textContent=xfer.running?"Berjalan…":problems.length?problems.join("\n"):"✔ Siap dijalankan.";
+    $("hubCheck").textContent=xfer.running?"Berjalan… "+(hub.state||""):problems.length?problems.join("\n"):"✔ Siap dijalankan.";
     const names=[...new Set(inv.items.filter(Boolean).map(it=>it[0].replace(/^(Neon |Mega )?(FR |Fly |Ride )?/,"")))].sort();
     if($("ruleNames").options.length!==names.length)$("ruleNames").replaceChildren(...names.map(n=>new Option(n)));
     const sig=JSON.stringify(devices.map(d=>[d.id,d.name,account(d),online(d),role(d),folder(d)]));
@@ -483,22 +483,38 @@
       row.append(text,pick,dir); return row;
     }));
   }
+  // alasan dilewati dicatat sekali, dicatat lagi hanya kalau berubah
+  const skipped={};
+  function skip(id,text){
+    hub.state=text; drawHub();
+    if(skipped[id]!==text){ skipped[id]=text; record("problem",text); }
+  }
   async function hubRound(){
     const all=await api("farm_devices?select=*&order=name")||[];
     let sent=false;
-    for(const s of all.filter(d=>role(d)==="sender")){
+    const senders=all.filter(d=>role(d)==="sender");
+    if(!senders.length)skip("hub","Tidak ada HP yang dijadikan Pengirim.");
+    for(const s of senders){
       if(xfer.stop)throw new Error("Dibatalkan.");
       try{
-        if(!online(s))continue;
+        if(!online(s)){ skip(s.id,s.name+": HP pengirim offline."); continue; }
+        if(!s.status?.tools?.actions?.hub_check){ skip(s.id,s.name+": script di HP ini belum Beta 72. Tutup Roblox lalu jalankan ulang script."); continue; }
         const allowed=s.status?.tools?.views?.trade?.allowNames||[];
         const receivers=all.filter(r=>role(r)==="receiver"&&online(r)&&account(r)&&allowed.includes(account(r).toLowerCase())&&(hub.options.folders!=="on"||folder(r)===folder(s)));
-        if(!receivers.length)continue;
+        if(!receivers.length){
+          const up=all.filter(r=>role(r)==="receiver"&&online(r)&&account(r));
+          const listed=up.filter(r=>allowed.includes(account(r).toLowerCase()));
+          skip(s.id,s.name+": "+(!up.length?"tidak ada Penerima yang online.":!listed.length?"ketik "+up.map(account).join(", ")+" di kotak Username penerima pada HP "+s.name+" (halaman AUTO TRADE di game).":"Penerima ada di folder yang berbeda."));
+          continue;
+        }
+        hub.state="Memeriksa item di "+s.name+"…"; drawHub();
         await command(s.id,"hub_check",{rules:hub.rules});
         const fresh=await getDevice(s.id), found=Number(fresh?.status?.tools?.views?.hub?.matching)||0;
-        if(!found)continue;
+        if(!found){ skip(s.id,s.name+": tidak ada item yang cocok dengan aturan. Cek nama item, dan pastikan barangnya ada di akun pengirim (bukan akun penerima)."); continue; }
         // penerima yang sudah di server itu boleh mengambil walau di bawah minimum
         const here=receivers.find(r=>r.status?.server?.job===fresh.status?.server?.job);
-        if(!here&&found<hub.options.min)continue;
+        if(!here&&found<hub.options.min){ skip(s.id,s.name+": baru "+found+" item cocok, di bawah minimum "+hub.options.min+"."); continue; }
+        delete skipped[s.id]; hub.state=s.name+": "+found+" item cocok, mengirim…"; drawHub();
         const result=await deliver((here||receivers[0]).id,s.id,"hub_send",{rules:hub.rules});
         sent=true;
         if(result.trades>0){ record("trade",result.from+" → "+result.to+": "+result.trades+" trade ("+found+" item cocok)",found); hub.log[0].trades=result.trades; store.set("exaud.hub.log",JSON.stringify(hub.log)); drawActivity(); }
@@ -516,6 +532,7 @@
     if(problems.length)return say("Belum ada "+problems.join(", ")+".");
     if(!confirm("Trade Hub akan mengirim otomatis:\n"+hub.rules.map(describe).join("\n")+"\nTrade tidak bisa dibatalkan. Start?"))return;
     xfer.running=true; xfer.stop=false; $("hubStart").disabled=$("xferStart").disabled=true; drawHub();
+    hub.state=""; for(const k in skipped)delete skipped[k];
     record("info","Trade Hub dimulai");
     try{
       for(;;){
