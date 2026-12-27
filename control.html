@@ -54,6 +54,12 @@
   .tools-grid>.card:only-child{grid-column:1/-1}.tool-inputs{align-items:end}.tool-card:only-child .tool-inputs{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.command-buttons{margin-top:12px}
   @media(min-width:761px){.sidebar{gap:14px;padding-top:18px;padding-bottom:14px}.nav a{padding:8px 12px}.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}}
   @media(min-width:761px) and (max-height:860px){.side-note{display:none}}
+  .inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:430px;overflow-y:auto;padding:2px}
+  .inv-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;border:1px solid var(--line);border-top:3px solid #8a949c;border-radius:10px;background:#0d1513;cursor:pointer;text-align:center;font-size:11px;line-height:1.25;min-width:0}
+  .inv-item img,.inv-item .ph{width:54px;height:54px;object-fit:contain}.inv-item .ph{display:grid;place-items:center;font-size:22px;opacity:.5}
+  .inv-item b{font-weight:600;overflow-wrap:anywhere}.inv-item span{opacity:.6}.inv-item.sel{outline:2px solid #4ade9b}
+  .inv-item .row{display:flex;gap:4px;width:100%}.inv-item .row button{flex:1;padding:3px;font-size:11px;min-height:0}
+  .r-uncommon{border-top-color:#7ddc8a}.r-rare{border-top-color:#5aa8ff}.r-ultra_rare{border-top-color:#b985ff}.r-legendary{border-top-color:#ffc14d}
 </style>
 </head>
 <body>
@@ -117,7 +123,13 @@
 <div class="tab" data-tab="engine" hidden><div class="tools-grid"><section class="card tool-card"><h3>Farm Engine</h3><div class="tool-report" id="engineView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="engine_guide">Live Guide</button><button type="button" data-tool="engine_sim">Test Simulation</button><button type="button" data-tool="engine_stop">Stop Engine</button></div></section></div></div>
 <div class="tab" data-tab="farm" hidden><div class="settings-grid"><section class="card"><h3>Pet Settings</h3><small class="section-desc">Mode dan daftar pet atau egg.</small><div class="fields" id="petFields"></div></section><section class="card"><h3>Potion, Fuse, Balap, Hadiah</h3><small class="section-desc">Atur, lalu Simpan.</small><div class="fields" id="toggles2"></div></section><section class="card tool-card"><h3>Balap</h3><small>Berdiri di posisinya dulu di game.</small><div class="tool-actions"><button type="button" data-tool="save_race" data-confirm="Simpan posisi HP sekarang sebagai titik start balap?">Simpan start</button><button type="button" data-tool="record_route" data-confirm="Ubah status rekam rute pada HP?">Rekam / selesai rute</button><button type="button" data-tool="race_now">Balap sekarang</button></div></section><section class="card tool-card"><h3>Hadiah pohon natal</h3><div class="tool-actions"><button type="button" data-tool="save_tree" data-confirm="Simpan posisi HP sekarang sebagai Pohon?">Pohon</button><button type="button" data-tool="present_now">Buka sekarang</button></div></section><section class="card tool-card"><h3>Webhook, bahasa, event</h3><small>Link webhook diisi di HP.</small><div class="tool-actions"><button type="button" data-tool="webhook_toggle" data-confirm="Ubah status webhook yang sudah diisi di HP?">Toggle webhook</button><button type="button" data-tool="language_toggle">Toggle bahasa</button><button type="button" data-tool="event_inspect">Pindai event</button></div></section></div></div>
 <div class="tab" data-tab="shop" hidden><div class="settings-grid"><section class="card"><h3>Auto Beli</h3><small class="section-desc">Nama, jumlah dan batas Bucks.</small><div class="fields" id="buyFields"></div><div class="command-buttons"><button type="button" id="buyNow">Beli sekarang</button><button type="button" id="buyStop" class="danger">Stop beli</button></div></section><section class="card"><h3>Auto Buka Box</h3><small class="section-desc">Pembukaan box tidak dapat dibatalkan.</small><div class="fields" id="openFields"></div><div class="command-buttons"><button type="button" id="openNow">Buka box sekarang</button><button type="button" id="openStop" class="danger">Stop buka</button></div></section><section class="card tool-card"><h3>Katalog</h3><div class="tool-actions"><button type="button" data-tool="shop_catalog">Daftar nama barang</button></div></section></div></div>
-<div class="tab" data-tab="trade" hidden><div class="tools-grid"><section class="card tool-card"><h3>Trade &amp; Auto Trade</h3><small>Trade manual tetap dari HP; dari web pakai Auto Trade.</small><div class="tool-report" id="tradeView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="trade_scan">Scan inventory</button><button type="button" data-tool="trade_clear" data-confirm="Hapus pilihan item lokal? Ini tidak menghapus item dari inventory.">Clear pilihan</button><button type="button" class="danger" data-tool="trade_stop">Stop Auto Trade</button></div><div class="tool-inputs"><label>Kirim ke username<select id="tradeTarget"><option value="">—</option></select></label><label>Item dikirim (satu per baris, Nama:jumlah)<textarea id="tradeItems" rows="4" maxlength="800" placeholder="Dog:4&#10;Neon Cat:1"></textarea></label><button type="button" data-tool="trade_start">Start Auto Trade</button><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_retry">Terapkan retry</button></div><small>Daftar username penerima diisi di HP (halaman AUTO TRADE, kotak "Username penerima"). Di sini muncul yang ada di daftar dan sedang satu server. Nama item polos = pet biasa; pakai awalan Neon, Mega, FR, Fly atau Ride untuk varian.</small></section></div></div>
+<div class="tab" data-tab="trade" hidden><div class="tools-grid"><section class="card tool-card"><h3>Trade &amp; Auto Trade</h3><div class="tool-report" id="tradeView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="trade_inventory">Muat / segarkan inventory</button><button type="button" class="danger" data-tool="trade_stop">Stop Auto Trade</button></div>
+<div class="tool-inputs"><label>Kirim ke username<select id="tradeTarget"><option value="">—</option></select></label><label>Cari<input id="invSearch" placeholder="Cari (ride, fly, neon, nama)"></label><label>Kategori<select id="invCat"><option value="">Semua</option></select></label></div>
+<div class="tool-actions"><button type="button" id="invFill">FILL 18</button><button type="button" id="invClear">CLEAR</button></div>
+<div class="tool-status" id="invInfo">Tekan "Muat / segarkan inventory".</div>
+<div class="inv-grid" id="invGrid"></div>
+<div class="tool-actions"><button type="button" data-tool="trade_send">Send Trade</button><button type="button" class="primary" data-tool="trade_start">Start Auto Trade</button></div>
+<div class="tool-inputs"><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_retry">Terapkan retry</button></div><small>Ketuk item untuk menambah 1. Daftar username penerima diisi di HP. Daftar item muncul bertahap, gambarnya menyusul.</small></section></div></div>
 <div class="tab" data-tab="pets" hidden><div class="tools-grid"><section class="card tool-card"><h3>Pet Tools</h3><div class="tool-report" id="petToolsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Mode Fuse<select id="fusePreviewMode"><option value="both">Neon + Mega</option><option value="neon">Neon</option><option value="mega">Mega</option></select></label><label>Ikutkan pet Fly / Ride<select id="fuseSpecial"><option value="off">Tidak</option><option value="on">Ya</option></select></label><button type="button" data-tool="pet_scan_fuse">Scan Fuse</button><label>Rarity recycle<select id="recycleRarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="ultra_rare">Ultra Rare</option><option value="legendary">Legendary</option></select></label><label>Nama pet (opsional)<input id="recycleName" maxlength="80"></label><label>Sisakan per jenis<input id="recycleKeep" type="number" min="0" max="100000" value="4"></label><label>Maksimal preview<input id="recycleLimit" type="number" min="1" max="1000" value="100"></label></div><button type="button" data-tool="pet_scan_recycle">Scan Recycle (preview)</button><div class="tool-actions"><button type="button" class="danger" data-tool="pet_execute">Jalankan hasil scan</button><button type="button" data-tool="pet_stop">Stop</button></div><small>Scan dulu, periksa jumlahnya, lalu jalankan. Fuse dan recycle tidak bisa dibatalkan.</small></section></div></div>
 <div class="tab" data-tab="settings" hidden><div class="tools-grid"><section class="card tool-card"><h3>Settings</h3><div class="tool-report" id="settingsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Opacity GUI %<input id="guiOpacity" type="number" min="20" max="100" value="100"></label><button type="button" data-tool="ui_opacity">Terapkan opacity</button><label>Notifikasi<select id="guiSound"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="ui_sound">Terapkan suara</button><label>Ukuran grid<select id="guiGrid"><option value="normal">Normal</option><option value="compact">Compact</option></select></label><button type="button" data-tool="ui_grid">Terapkan grid</button></div><div class="tool-actions"><button type="button" data-tool="ui_rejoin" data-confirm="Rejoin akan memutus koneksi sementara. Lanjut?">Rejoin server</button></div></section></div></div>
 <div class="card save-bar" id="saveBar" hidden><small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 10 detik.</small><button class="primary" type="submit">Simpan pengaturan</button></div>
@@ -212,7 +224,84 @@
     $("status").textContent = Array.isArray(s.log) && s.log.length ? s.log.join("\n") : "Belum ada log.";
     renderTools(d);
   }
+  const CATS={pets:"PETS",eggs:"EGGS",food:"FOOD",potions:"POTIONS",toys:"TOYS",gifts:"GIFTS",strollers:"STROLLERS",transport:"VEHICLES",pet_accessories:"PET WEAR",stickers:"STICKERS"};
+  const inv={device:"",rev:"",total:0,items:[],img:{},picked:new Map(),drawn:""};
+  try{ inv.img=JSON.parse(localStorage.getItem("exaud.control.img")||"{}")||{}; }catch(e){}
+  const invKey=it=>it[0];
+  const stock=name=>inv.items.reduce((n,it)=>n+(it&&it[0]===name?it[1]:0),0);
+  function takeInventory(d){
+    if(inv.device!==d.id){ inv.device=d.id; inv.rev=""; inv.items=[]; inv.total=0; inv.picked.clear(); }
+    const c=d.status?.tools?.views?.inventory;
+    if(c){
+      if(c.rev!==inv.rev){ inv.rev=c.rev; inv.total=c.total; inv.items=new Array(c.total).fill(null); }
+      if(Array.isArray(c.items)) c.items.forEach((it,i)=>{ inv.items[c.from-1+i]=it; });
+      if(c.img){ Object.assign(inv.img,c.img); try{localStorage.setItem("exaud.control.img",JSON.stringify(inv.img));}catch(e){} }
+    }
+    drawInventory();
+  }
+  function shownItems(){
+    const q=$("invSearch").value.trim().toLowerCase(), cat=$("invCat").value;
+    return inv.items.filter(it=>it&&(!cat||it[2]===cat)&&(!q||(it[0]+" "+it[3]).toLowerCase().includes(q)));
+  }
+  const pickedTotal=()=>[...inv.picked.values()].reduce((a,b)=>a+b,0);
+  function setPick(name,n){
+    n=Math.max(0,Math.min(n,stock(name)));
+    if(n)inv.picked.set(name,n); else inv.picked.delete(name);
+    drawInventory();
+  }
+  function drawInventory(){
+    const loaded=inv.items.filter(Boolean).length, total=pickedTotal();
+    const cats=[...new Set(inv.items.filter(Boolean).map(it=>it[2]))];
+    const sel=$("invCat");
+    if(sel.options.length-1!==cats.length){ const before=sel.value; sel.replaceChildren(new Option("Semua",""),...cats.map(c=>new Option(CATS[c]||c,c))); sel.value=cats.includes(before)?before:""; }
+    $("invInfo").textContent=inv.total?`Item dimuat ${loaded}/${inv.total} jenis · dipilih ${total} item (${Math.ceil(total/18)} trade)`:'Tekan "Muat / segarkan inventory".';
+    const list=shownItems();
+    const signature=JSON.stringify([list.map(it=>[it[0],it[1],!!inv.img[it[4]]]),[...inv.picked]]);
+    if(signature===inv.drawn)return;
+    inv.drawn=signature;
+    const grid=$("invGrid"), top=grid.scrollTop;
+    grid.replaceChildren(...list.map(it=>{
+      const [name,count,cat,rarity,asset]=it, chosen=inv.picked.get(invKey(it))||0;
+      const tile=document.createElement("div"); tile.className="inv-item r-"+String(rarity).replace(/\W+/g,"_")+(chosen?" sel":"");
+      tile.setAttribute("role","button"); tile.tabIndex=0;
+      const path=inv.img[asset];
+      let pic;
+      if(path&&/^[\w\-\/.]+$/.test(path)){ pic=document.createElement("img"); pic.loading="lazy"; pic.alt=""; pic.src="https://tr.rbxcdn.com/"+path; }
+      else{ pic=document.createElement("div"); pic.className="ph"; pic.textContent=name.slice(0,1).toUpperCase(); }
+      const title=document.createElement("b"), meta=document.createElement("span");
+      title.textContent=name; meta.textContent=(CATS[cat]||cat)+" x"+count+(chosen?" · pilih "+chosen:"");
+      tile.append(pic,title,meta);
+      if(chosen){
+        const row=document.createElement("div"); row.className="row";
+        for(const [label,value] of [["−",chosen-1],["Semua",stock(name)]]){
+          const b=document.createElement("button"); b.type="button"; b.textContent=label;
+          b.onclick=e=>{ e.stopPropagation(); setPick(name,value); }; row.append(b);
+        }
+        tile.append(row);
+      }
+      tile.onclick=()=>setPick(name,chosen+1);
+      tile.onkeydown=e=>{ if(e.key==="Enter"&&e.target===tile)setPick(name,chosen+1); };
+      return tile;
+    }));
+    grid.scrollTop=top;
+  }
+  function fill18(){
+    let room=18-pickedTotal();
+    for(const it of shownItems().slice().sort((a,b)=>b[1]-a[1])){
+      if(room<=0)break;
+      const have=inv.picked.get(it[0])||0, take=Math.min(stock(it[0])-have,room);
+      if(take>0){ inv.picked.set(it[0],have+take); room-=take; }
+    }
+    drawInventory();
+  }
+  $("invFill").onclick=fill18;
+  $("invClear").onclick=()=>{ inv.picked.clear(); drawInventory(); };
+  $("invSearch").oninput=drawInventory;
+  $("invSearch").onkeydown=e=>{ if(e.key==="Enter")e.preventDefault(); };
+  $("invCat").onchange=drawInventory;
+
   function renderTools(d) {
+    takeInventory(d);
     const t = d.status?.tools, v=t?.views || {};
     const connected=!!d.seen_at && (Date.now()-new Date(d.seen_at).getTime()) < 100000;
     const ready=connected && t?.api===1;
@@ -221,7 +310,7 @@
     const fmt=(obj, keys)=>keys.map(([k,label])=>label+": "+(obj?.[k]??"—")).join("\n");
     $("monitorView").textContent=v.monitor ? fmt(v.monitor,[["bucks","Bucks"],["potions","XP Potion"],["gingerbread","Gingerbread"],["tickets","Recycler Tickets"],["pets","Pets"],["eggs","Eggs"],["interval","Interval"],["uptime","Uptime"]]) : "Belum ada laporan perangkat.";
     $("engineView").textContent=v.engine ? fmt(v.engine,[["mode","Mode"],["state","Status"]])+"\nNeeds: "+((Array.isArray(v.monitor?.needs)?v.monitor.needs.join(", "):"")||"—")+"\nTarget: "+Object.entries(v.monitor?.goals||{}).map(([k,n])=>k+": "+n).join(", ") : "Belum ada laporan perangkat.";
-    $("tradeView").textContent=v.trade ? fmt(v.trade,[["stage","Status"],["completed","Trade selesai"],["allow","Username di daftar HP"],["selected","Item dipilih"],["totalTypes","Jenis item"]])+"\n"+(Array.isArray(v.trade.items)?v.trade.items:[]).filter(x=>x&&typeof x==="object").map(x=>x.name+" • "+x.count).join("\n") : "Belum ada laporan perangkat.";
+    $("tradeView").textContent=v.trade ? fmt(v.trade,[["stage","Status"],["completed","Trade selesai"],["allow","Username di daftar HP"],["selected","Item dipilih"]])+"\n"+(Array.isArray(v.trade.items)?v.trade.items:[]).filter(x=>x&&typeof x==="object").map(x=>x.name+" • "+x.count).join("\n") : "Belum ada laporan perangkat.";
     const box=$("tradeTarget"), names=Array.isArray(v.trade?.targets)?v.trade.targets:[];
     if([...box.options].map(o=>o.value).join()!==(names.join()||"")){
       const before=box.value;
@@ -242,15 +331,13 @@
     if(action==="pet_scan_recycle")return {rarity:$("recycleRarity").value,name:$("recycleName").value,keep:Number($("recycleKeep").value),limit:Number($("recycleLimit").value)};
     if(action==="trade_accept")return {value:$("tradeAccept").value};
     if(action==="trade_retry")return {value:$("tradeRetry").value};
-    if(action==="trade_start"){
+    if(action==="trade_start"||action==="trade_send"){
       const target=$("tradeTarget").value;
       if(!target)throw new Error("Belum ada target. Isi username di HP dan pastikan orangnya satu server.");
-      const items=$("tradeItems").value.split("\n").map(x=>x.trim()).filter(Boolean).map(line=>{
-        const m=line.match(/^(.+?)\s*:\s*(\d+)$/);
-        if(!m||Number(m[2])<1)throw new Error("Format item: Nama:jumlah — salah di: "+line);
-        return {name:m[1],count:Number(m[2])};
-      });
-      if(!items.length||items.length>20)throw new Error("Isi 1 sampai 20 baris item.");
+      if(action==="trade_send")return {target};
+      const items=[...inv.picked].map(([name,count])=>({name,count}));
+      if(!items.length)throw new Error("Pilih item dulu di grid.");
+      if(items.length>200)throw new Error("Maksimal 200 jenis item sekali kirim.");
       return {target,items};
     }
     if(action==="pet_execute"){
@@ -340,7 +427,7 @@
       if(b.disabled)return;
       if(b.dataset.confirm && !confirm(b.dataset.confirm))return;
       const action=b.dataset.tool, payload=payloadFor(action);
-      if(action==="trade_start" && !confirm("Kirim ke "+payload.target+":\n"+payload.items.map(x=>x.name+" x"+x.count).join("\n")+"\nTrade tidak bisa dibatalkan. Lanjut?"))return;
+      if(action==="trade_start" && !confirm("Kirim ke "+payload.target+":\n"+payload.items.slice(0,25).map(x=>x.name+" x"+x.count).join("\n")+(payload.items.length>25?"\n… dan "+(payload.items.length-25)+" jenis lagi":"")+"\nTrade tidak bisa dibatalkan. Lanjut?"))return;
       if(action==="pet_execute" && !confirm((payload.mode==="fuse"?"FUSE "+payload.count+" grup (4 pet per grup)":"RECYCLE "+payload.count+" pet")+" secara PERMANEN?"))return;
       await sendTool(action,payload);
     });

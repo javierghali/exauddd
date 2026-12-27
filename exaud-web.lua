@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 68"
+local VERSION="Kaitun V1.0 Beta 69"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -721,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 68 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 69 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -10679,8 +10679,12 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             local HS=game:GetService("HttpService")
             local ok,json=pcall(function() return HS:JSONEncode(out) end)
             if not ok or #json>7600 then
-                if out.tools.views.trade then out.tools.views.trade.items={} end
                 if out.tools.views.pets then out.tools.views.pets.rows={} end
+                ok,json=pcall(function() return HS:JSONEncode(out) end)
+            end
+            if ok and WebTools.chunk then
+                local good,inv=pcall(WebTools.chunk,7500-#json)
+                if good and inv then out.tools.views.inventory=inv end
             end
             return out
         end
@@ -10754,10 +10758,7 @@ WebTools.actions.trade_clear=function()
     trGrid.clear() atGrid.clear()
 end
 WebTools.actions.trade_stop=function() atRunning=false end
--- Web hanya bisa memilih target dari daftar username yang diisi di HP.
--- Tanpa daftar, target tetap yang dipilih di HP.
-WebTools.actions.trade_start=function(p)
-    if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
+local function webTarget(p)
     local target=atPl.get()
     if #Allow.names()>0 then
         target=nil
@@ -10767,7 +10768,21 @@ WebTools.actions.trade_start=function(p)
         if not target or not target.Parent then error("Pilih target dulu di HP (halaman AUTO TRADE)",0) end
         if p.target~=target.Name then error("Target di HP berubah. Cek lagi.",0) end
     end
-    if type(p.items)~="table" or #p.items<1 or #p.items>20 then error("Isi daftar item",0) end
+    return target
+end
+WebTools.actions.trade_send=function(p)
+    if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
+    local target=webTarget(p)
+    atPl.set(target)
+    Rem["TradeAPI/SendTradeRequest"].ref:FireServer(target)
+end
+
+-- Web hanya bisa memilih target dari daftar username yang diisi di HP.
+-- Tanpa daftar, target tetap yang dipilih di HP.
+WebTools.actions.trade_start=function(p)
+    if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
+    local target=webTarget(p)
+    if type(p.items)~="table" or #p.items<1 or #p.items>200 then error("Isi daftar item",0) end
     atGrid.refresh()
     local ok,why=atGrid.pickNames(p.items)
     if not ok then error(why,0) end
@@ -10784,22 +10799,96 @@ local function webSwitch(p,now,button)
 end
 WebTools.actions.trade_accept=function(p) autoAccept=webSwitch(p,autoAccept,atAcc) Config.auto_accept=autoAccept scfg() end
 WebTools.actions.trade_retry=function(p) autoRetry=webSwitch(p,autoRetry,atRet) Config.auto_retry=autoRetry scfg() end
-WebTools.views.trade=function()
-    local r={running=atRunning,busy=trBusy or instAdding or autoWorkerActive,completed=tradesDone,stage=prevTxt.Text,selected=atGrid.total(),items={}}
-    local names={}
-    for _,st in pairs(atGrid.stacks()) do
-        if type(st)=="table" and type(st.uniques)=="table" then
-            local label=tostring(st.name)
-            if st.category=="pets" and st.tag~="NP" then
-                local k,f=tostring(st.tag):match("^([NM]?)(F?R?)$")
-                label=(({N="Neon ",M="Mega "})[k or ""] or "")..(({FR="FR ",F="Fly ",R="Ride "})[f or ""] or "")..label
-            end
-            names[#names+1]={name=label:sub(1,80),count=#st.uniques}
+-- ===== INVENTORY UNTUK GRID DI WEB =====
+-- Status dibatasi 8000 karakter, jadi daftar item (lalu gambarnya) dikirim bergantian per potongan.
+do
+    local INV={expires=0,list={},ids={},urls={},rev=0,at=1,imgAt=1,turn=0}
+    local function label(st)
+        local name=tostring(st.name)
+        if st.category=="pets" and st.tag~="NP" then
+            local k,f=tostring(st.tag):match("^([NM]?)(F?R?)$")
+            name=(({N="Neon ",M="Mega "})[k or ""] or "")..(({FR="FR ",F="Fly ",R="Ride "})[f or ""] or "")..name
+        end
+        return name:sub(1,60)
+    end
+    local function resolve(rev,ids)
+        local send=(syn and syn.request) or (http and http.request) or http_request or request
+        if not send then return end
+        local HS=game:GetService("HttpService")
+        for i=1,#ids,50 do
+            if INV.rev~=rev then return end
+            local part={}
+            for j=i,math.min(i+49,#ids) do part[#part+1]=ids[j] end
+            pcall(function()
+                local res=send({Url="https://thumbnails.roblox.com/v1/assets?size=150x150&format=Png&assetIds="..table.concat(part,","),Method="GET"})
+                for _,d in ipairs(HS:JSONDecode(res.Body or res.body).data or {}) do
+                    local path=tostring(d.imageUrl or ""):match("^https://tr%.rbxcdn%.com/(.+)$")
+                    if path then INV.urls[tostring(d.targetId)]=path end
+                end
+            end)
+            task.wait(1)
         end
     end
-    table.sort(names,function(a,b) return a.name<b.name end)
-    for i=1,math.min(#names,12) do r.items[i]=names[i] end
-    r.totalTypes=#names
+    WebTools.actions.trade_inventory=function()
+        if atRunning or autoWorkerActive or petWork then error("Trade / Pet Tools sedang berjalan",0) end
+        atGrid.refresh()
+        local list,ids,seen={},{},{}
+        for _,st in pairs(atGrid.stacks()) do
+            if type(st)=="table" and type(st.uniques)=="table" then
+                local id=tostring(st.image or ""):match("(%d+)$") or ""
+                list[#list+1]={label(st),#st.uniques,tostring(st.category),tostring(st.rarity or ""):sub(1,12),id}
+                if id~="" and not seen[id] then
+                    seen[id]=true
+                    if not INV.urls[id] then ids[#ids+1]=id end
+                end
+            end
+        end
+        table.sort(list,function(a,b) if a[3]~=b[3] then return a[3]>b[3] end return a[1]<b[1] end)
+        local all={}
+        for id in pairs(seen) do all[#all+1]=id end
+        table.sort(all)
+        INV.list,INV.ids,INV.rev,INV.at,INV.imgAt,INV.turn=list,all,INV.rev+1,1,1,0
+        INV.expires=os.time()+600
+        local rev=INV.rev
+        task.spawn(function() resolve(rev,ids) end)
+    end
+    WebTools.chunk=function(budget)
+        if os.time()>INV.expires or #INV.list==0 then return nil end
+        local HS=game:GetService("HttpService")
+        local out={rev=tostring(INV.rev).."-"..tostring(INV.expires),total=#INV.list}
+        local used=120
+        INV.turn=INV.turn+1
+        local haveImg=next(INV.urls)~=nil
+        -- dua potongan pertama berisi daftar, sesudahnya bergantian daftar / gambar
+        if INV.turn<=2 or INV.turn%2==1 or not haveImg then
+            if INV.at>#INV.list then INV.at=1 end
+            out.from,out.items=INV.at,{}
+            while INV.at<=#INV.list do
+                local size=#HS:JSONEncode(INV.list[INV.at])+1
+                if used+size>budget then break end
+                out.items[#out.items+1]=INV.list[INV.at]
+                used=used+size INV.at=INV.at+1
+            end
+        else
+            out.img={}
+            for _=1,#INV.ids do
+                if INV.imgAt>#INV.ids then INV.imgAt=1 end
+                local id=INV.ids[INV.imgAt]
+                local path=INV.urls[id]
+                if path then
+                    local size=#id+#path+8
+                    if used+size>budget then break end
+                    out.img[id]=path used=used+size
+                end
+                INV.imgAt=INV.imgAt+1
+            end
+        end
+        return out
+    end
+end
+
+WebTools.views.trade=function()
+    local r={running=atRunning,busy=trBusy or instAdding or autoWorkerActive,completed=tradesDone,stage=prevTxt.Text,selected=atGrid.total()}
     local t=atPl.get()
     r.target=t and t.Parent and t.Name or nil
     r.allow=#Allow.names()
