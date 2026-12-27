@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 70"
+local VERSION="Kaitun V1.0 Beta 71"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -721,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 70 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 71 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -10698,14 +10698,24 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             for k,prefix in pairs(farmActions) do if click(prefix) then out.tools.actions[k]=true end end
             for k,fn in pairs(WebTools.views) do local ok,v=pcall(fn) if ok then out.tools.views[k]=v end end
             local HS=game:GetService("HttpService")
-            local ok,json=pcall(function() return HS:JSONEncode(out) end)
-            if not ok or #json>7600 then
-                if out.tools.views.pets then out.tools.views.pets.rows={} end
-                ok,json=pcall(function() return HS:JSONEncode(out) end)
+            -- batas server 8000 (dihitung dalam bentuk database); lewat batas = seluruh laporan dibuang
+            local function size()
+                local ok,text=pcall(function() return HS:JSONEncode(out) end)
+                if not ok then return math.huge end
+                return #text+select(2,text:gsub("[,:]",""))
             end
-            if ok and WebTools.chunk then
-                local good,inv=pcall(WebTools.chunk,7500-#json)
-                if good and inv then out.tools.views.inventory=inv end
+            local views=out.tools.views
+            if size()>7600 and views.pets then views.pets.rows={} end
+            while size()>7600 and #out.log>2 do table.remove(out.log) end
+            if size()>7600 then
+                for name in pairs(views) do if name~="trade" and name~="monitor" then views[name]=nil end end
+            end
+            if WebTools.chunk then
+                local good,inv=pcall(WebTools.chunk,7600-size())
+                if good and inv then
+                    views.inventory=inv
+                    if size()>7900 then views.inventory=nil end
+                end
             end
             return out
         end
@@ -10873,6 +10883,10 @@ do
         local rev=INV.rev
         task.spawn(function() resolve(rev,ids) end)
     end
+    local function dbSize(HS,value)
+        local text=HS:JSONEncode(value)
+        return #text+select(2,text:gsub("[,:]",""))
+    end
     WebTools.chunk=function(budget)
         if os.time()>INV.expires or #INV.list==0 then return nil end
         local HS=game:GetService("HttpService")
@@ -10885,7 +10899,7 @@ do
             if INV.at>#INV.list then INV.at=1 end
             out.from,out.items=INV.at,{}
             while INV.at<=#INV.list do
-                local size=#HS:JSONEncode(INV.list[INV.at])+1
+                local size=dbSize(HS,INV.list[INV.at])+2
                 if used+size>budget then break end
                 out.items[#out.items+1]=INV.list[INV.at]
                 used=used+size INV.at=INV.at+1
@@ -10897,7 +10911,7 @@ do
                 local id=INV.ids[INV.imgAt]
                 local path=INV.urls[id]
                 if path then
-                    local size=#id+#path+8
+                    local size=#id+#path+10
                     if used+size>budget then break end
                     out.img[id]=path used=used+size
                 end

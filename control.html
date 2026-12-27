@@ -61,6 +61,7 @@
   .inv-item .row{display:flex;gap:4px;width:100%}.inv-item .row button{flex:1;padding:3px;font-size:11px;min-height:0}
   .r-uncommon{border-top-color:#7ddc8a}.r-rare{border-top-color:#5aa8ff}.r-ultra_rare{border-top-color:#b985ff}.r-legendary{border-top-color:#ffc14d}
   .xfer-list{display:grid;gap:6px;margin:8px 0}.xfer-list label{display:flex;gap:8px;align-items:center;font-size:13px}.xfer-list input{width:auto}
+  .tab[data-tab=trade] .tools-grid{grid-template-columns:minmax(0,1fr)}
 </style>
 </head>
 <body>
@@ -124,17 +125,18 @@
 <div class="tab" data-tab="engine" hidden><div class="tools-grid"><section class="card tool-card"><h3>Farm Engine</h3><div class="tool-report" id="engineView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="engine_guide">Live Guide</button><button type="button" data-tool="engine_sim">Test Simulation</button><button type="button" data-tool="engine_stop">Stop Engine</button></div></section></div></div>
 <div class="tab" data-tab="farm" hidden><div class="settings-grid"><section class="card"><h3>Pet Settings</h3><small class="section-desc">Mode dan daftar pet atau egg.</small><div class="fields" id="petFields"></div></section><section class="card"><h3>Potion, Fuse, Balap, Hadiah</h3><small class="section-desc">Atur, lalu Simpan.</small><div class="fields" id="toggles2"></div></section><section class="card tool-card"><h3>Balap</h3><small>Berdiri di posisinya dulu di game.</small><div class="tool-actions"><button type="button" data-tool="save_race" data-confirm="Simpan posisi HP sekarang sebagai titik start balap?">Simpan start</button><button type="button" data-tool="record_route" data-confirm="Ubah status rekam rute pada HP?">Rekam / selesai rute</button><button type="button" data-tool="race_now">Balap sekarang</button></div></section><section class="card tool-card"><h3>Hadiah pohon natal</h3><div class="tool-actions"><button type="button" data-tool="save_tree" data-confirm="Simpan posisi HP sekarang sebagai Pohon?">Pohon</button><button type="button" data-tool="present_now">Buka sekarang</button></div></section><section class="card tool-card"><h3>Webhook, bahasa, event</h3><small>Link webhook diisi di HP.</small><div class="tool-actions"><button type="button" data-tool="webhook_toggle" data-confirm="Ubah status webhook yang sudah diisi di HP?">Toggle webhook</button><button type="button" data-tool="language_toggle">Toggle bahasa</button><button type="button" data-tool="event_inspect">Pindai event</button></div></section></div></div>
 <div class="tab" data-tab="shop" hidden><div class="settings-grid"><section class="card"><h3>Auto Beli</h3><small class="section-desc">Nama, jumlah dan batas Bucks.</small><div class="fields" id="buyFields"></div><div class="command-buttons"><button type="button" id="buyNow">Beli sekarang</button><button type="button" id="buyStop" class="danger">Stop beli</button></div></section><section class="card"><h3>Auto Buka Box</h3><small class="section-desc">Pembukaan box tidak dapat dibatalkan.</small><div class="fields" id="openFields"></div><div class="command-buttons"><button type="button" id="openNow">Buka box sekarang</button><button type="button" id="openStop" class="danger">Stop buka</button></div></section><section class="card tool-card"><h3>Katalog</h3><div class="tool-actions"><button type="button" data-tool="shop_catalog">Daftar nama barang</button></div></section></div></div>
-<div class="tab" data-tab="trade" hidden><div class="tools-grid"><section class="card tool-card"><h3>Trade &amp; Auto Trade</h3><div class="tool-report" id="tradeView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="trade_inventory">Muat / segarkan inventory</button><button type="button" class="danger" data-tool="trade_stop">Stop Auto Trade</button></div>
+<div class="tab" data-tab="trade" hidden><div class="tools-grid"><section class="card tool-card xfer-card"><h3>Kirim barang antar akun</h3><small>Akun penerima yang pindah ke server pengirim. Biarkan halaman ini terbuka sampai selesai.</small>
+<div class="tool-inputs"><label>1. Akun penerima<select id="xferReceiver"></select></label><label>2. Akun pengirim<select id="xferSender"></select></label></div>
+<div class="tool-status" id="xferCheck" role="status"></div>
+<small>3. Pilih barang di grid di bawah (isi tas akun pengirim), lalu tekan Kirim.</small>
+<div class="tool-actions"><button type="button" class="primary" id="xferStart">Kirim ke penerima</button><button type="button" class="danger" id="xferStop">Batalkan</button></div>
+<div class="tool-report" id="xferLog">Belum berjalan.</div></section><section class="card tool-card"><h3>Trade &amp; Auto Trade</h3><div class="tool-report" id="tradeView">Belum ada laporan perangkat.</div><div class="tool-actions"><button type="button" data-tool="trade_inventory">Muat / segarkan inventory</button><button type="button" class="danger" data-tool="trade_stop">Stop Auto Trade</button></div>
 <div class="tool-inputs"><label>Kirim ke username<select id="tradeTarget"><option value="">—</option></select></label><label>Cari<input id="invSearch" placeholder="Cari (ride, fly, neon, nama)"></label><label>Kategori<select id="invCat"><option value="">Semua</option></select></label></div>
 <div class="tool-actions"><button type="button" id="invFill">FILL 18</button><button type="button" id="invClear">CLEAR</button></div>
 <div class="tool-status" id="invInfo">Tekan "Muat / segarkan inventory".</div>
 <div class="inv-grid" id="invGrid"></div>
 <div class="tool-actions"><button type="button" data-tool="trade_send">Send Trade</button><button type="button" class="primary" data-tool="trade_start">Start Auto Trade</button></div>
-<div class="tool-inputs"><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_retry">Terapkan retry</button></div><small>Ketuk item untuk menambah 1. Daftar username penerima diisi di HP. Daftar item muncul bertahap, gambarnya menyusul.</small></section><section class="card tool-card"><h3>Antar akun: penerima mendatangi pengirim</h3><small>Item yang dikirim = pilihan di grid atas. Jumlahnya berlaku per HP pengirim. Biarkan halaman ini tetap terbuka sampai selesai.</small>
-<div class="tool-inputs"><label>HP penerima<select id="xferReceiver"></select></label></div>
-<div id="xferSenders" class="xfer-list"></div>
-<div class="tool-actions"><button type="button" class="primary" id="xferStart">Datangi dan ambil barang</button><button type="button" class="danger" id="xferStop">Batalkan</button></div>
-<div class="tool-report" id="xferLog">Belum berjalan.</div></section></div></div>
+<div class="tool-inputs"><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_retry">Terapkan retry</button></div><small>Ketuk item untuk menambah 1. Daftar username penerima diisi di HP. Daftar item muncul bertahap, gambarnya menyusul.</small></section></div></div>
 <div class="tab" data-tab="pets" hidden><div class="tools-grid"><section class="card tool-card"><h3>Pet Tools</h3><div class="tool-report" id="petToolsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Mode Fuse<select id="fusePreviewMode"><option value="both">Neon + Mega</option><option value="neon">Neon</option><option value="mega">Mega</option></select></label><label>Ikutkan pet Fly / Ride<select id="fuseSpecial"><option value="off">Tidak</option><option value="on">Ya</option></select></label><button type="button" data-tool="pet_scan_fuse">Scan Fuse</button><label>Rarity recycle<select id="recycleRarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="ultra_rare">Ultra Rare</option><option value="legendary">Legendary</option></select></label><label>Nama pet (opsional)<input id="recycleName" maxlength="80"></label><label>Sisakan per jenis<input id="recycleKeep" type="number" min="0" max="100000" value="4"></label><label>Maksimal preview<input id="recycleLimit" type="number" min="1" max="1000" value="100"></label></div><button type="button" data-tool="pet_scan_recycle">Scan Recycle (preview)</button><div class="tool-actions"><button type="button" class="danger" data-tool="pet_execute">Jalankan hasil scan</button><button type="button" data-tool="pet_stop">Stop</button></div><small>Scan dulu, periksa jumlahnya, lalu jalankan. Fuse dan recycle tidak bisa dibatalkan.</small></section></div></div>
 <div class="tab" data-tab="settings" hidden><div class="tools-grid"><section class="card tool-card"><h3>Settings</h3><div class="tool-report" id="settingsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Opacity GUI %<input id="guiOpacity" type="number" min="20" max="100" value="100"></label><button type="button" data-tool="ui_opacity">Terapkan opacity</button><label>Notifikasi<select id="guiSound"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="ui_sound">Terapkan suara</button><label>Ukuran grid<select id="guiGrid"><option value="normal">Normal</option><option value="compact">Compact</option></select></label><button type="button" data-tool="ui_grid">Terapkan grid</button></div><div class="tool-actions"><button type="button" data-tool="ui_rejoin" data-confirm="Rejoin akan memutus koneksi sementara. Lanjut?">Rejoin server</button></div></section></div></div>
 <div class="card save-bar" id="saveBar" hidden><small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 10 detik.</small><button class="primary" type="submit">Simpan pengaturan</button></div>
@@ -271,7 +273,8 @@
       tile.setAttribute("role","button"); tile.tabIndex=0;
       const path=inv.img[asset];
       let pic;
-      if(path&&/^[\w\-\/.]+$/.test(path)){ pic=document.createElement("img"); pic.loading="lazy"; pic.alt=""; pic.src="https://tr.rbxcdn.com/"+path; }
+      if(path&&/^[\w\-\/.]+$/.test(path)){ pic=document.createElement("img"); pic.loading="lazy"; pic.alt=""; pic.src="https://tr.rbxcdn.com/"+path;
+        pic.onerror=()=>{ const f=document.createElement("div"); f.className="ph"; f.textContent=name.slice(0,1).toUpperCase(); pic.replaceWith(f); }; }
       else{ pic=document.createElement("div"); pic.className="ph"; pic.textContent=name.slice(0,1).toUpperCase(); }
       const title=document.createElement("b"), meta=document.createElement("span");
       title.textContent=name; meta.textContent=(CATS[cat]||cat)+" x"+count+(chosen?" · pilih "+chosen:"");
@@ -310,20 +313,39 @@
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const getDevice=async id=>(await api("farm_devices?id=eq."+id+"&select=*"))?.[0];
   function xlog(text){ xfer.lines.unshift(new Date().toLocaleTimeString("id-ID")+"  "+text); xfer.lines.length=Math.min(xfer.lines.length,30); $("xferLog").textContent=xfer.lines.join("\n"); }
+  const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+  const account=d=>d?.status?.akun||"";
   function drawTransfer(){
-    const box=$("xferReceiver"), before=box.value;
-    const label=d=>d.name+(d.status?.akun?" ("+d.status.akun+")":"")+" — "+(online(d)?"server "+String(d.status?.server?.job||"?").slice(0,6):"offline");
+    const to=$("xferReceiver"), from=$("xferSender");
+    const label=d=>(account(d)||d.name)+" ("+d.name+") — "+(online(d)?"online":"offline");
     const sig=JSON.stringify(devices.map(d=>[d.id,label(d)]));
-    if(sig===xfer.sig)return; xfer.sig=sig;
-    const checked=new Set([...document.querySelectorAll("#xferSenders input:checked")].map(x=>x.value));
-    box.replaceChildren(...devices.map(d=>new Option(label(d),d.id)));
-    if(devices.some(d=>d.id===before))box.value=before;
-    $("xferSenders").replaceChildren(...devices.filter(d=>d.id!==box.value).map(d=>{
-      const row=document.createElement("label"), tick=document.createElement("input"), text=document.createElement("span");
-      tick.type="checkbox"; tick.value=d.id; tick.checked=checked.has(d.id); text.textContent="Ambil dari "+label(d);
-      row.append(tick,text); return row;
-    }));
+    if(sig!==xfer.sig){
+      xfer.sig=sig;
+      const keepTo=to.value||store.get("exaud.control.to"), keepFrom=from.value||store.get("exaud.control.from");
+      to.replaceChildren(...devices.map(d=>new Option(label(d),d.id)));
+      if(devices.some(d=>d.id===keepTo))to.value=keepTo;
+      const others=devices.filter(d=>d.id!==to.value);
+      from.replaceChildren(new Option("— pilih —",""),...others.map(d=>new Option(label(d),d.id)));
+      if(others.some(d=>d.id===keepFrom))from.value=keepFrom;
+    }
+    const r=devices.find(d=>d.id===to.value), s=devices.find(d=>d.id===from.value), name=account(r);
+    const allowed=s?.status?.tools?.views?.trade?.allowNames;
+    let text;
+    if(devices.length<2)text="Daftarkan minimal 2 HP (penerima dan pengirim).";
+    else if(!s)text="Pilih akun pengirim.";
+    else if(!online(r)||!name)text="✘ HP penerima belum tersambung. Jalankan script di HP itu.";
+    else if(!online(s)||!allowed)text="✘ HP pengirim belum tersambung. Jalankan script di HP itu.";
+    else if(!allowed.includes(name.toLowerCase()))text="✘ Di HP pengirim, ketik "+name+" di kotak Username penerima (halaman AUTO TRADE).";
+    else text="✔ Siap: "+account(s)+" akan mengirim ke "+name+".";
+    $("xferCheck").textContent=text;
   }
+  // grid mengikuti akun pengirim
+  function showSender(load){
+    const id=$("xferSender").value; if(!id)return;
+    if($("device").value!==id){ $("device").value=id; $("device").dispatchEvent(new Event("change")); }
+    if(load) guard(()=>sendTool("trade_inventory",{}))();
+  }
+  $("xferSender").addEventListener("change",()=>{ store.set("exaud.control.from",$("xferSender").value); drawTransfer(); showSender(true); });
   async function until(check,seconds,what){
     for(const end=Date.now()+seconds*1000;Date.now()<end;){
       if(xfer.stop)throw new Error("Dibatalkan.");
@@ -377,11 +399,12 @@
   $("xferStart").onclick=async()=>{
     if(xfer.running)return;
     const receiverId=$("xferReceiver").value;
-    const senders=[...document.querySelectorAll("#xferSenders input:checked")].map(x=>x.value).filter(id=>id!==receiverId);
+    const senders=[$("xferSender").value].filter(id=>id&&id!==receiverId);
     const items=[...inv.picked].map(([name,count])=>({name,count}));
-    if(!senders.length)return xlog("Centang minimal satu HP pengirim.");
+    if(!senders.length)return xlog("Pilih akun pengirim.");
+    if(inv.device!==senders[0]){ showSender(true); return xlog("Grid sekarang menampilkan tas pengirim. Pilih barangnya, lalu tekan Kirim lagi."); }
     if(!items.length||items.length>200)return xlog("Pilih item dulu di grid (maksimal 200 jenis).");
-    if(!confirm("Kirim dari "+senders.length+" HP:\n"+items.slice(0,20).map(x=>x.name+" x"+x.count).join("\n")+"\nTrade tidak bisa dibatalkan. Lanjut?"))return;
+    if(!confirm("Kirim ke "+account(devices.find(d=>d.id===receiverId))+":\n"+items.slice(0,20).map(x=>x.name+" x"+x.count).join("\n")+"\nTrade tidak bisa dibatalkan. Lanjut?"))return;
     xfer.running=true; xfer.stop=false; $("xferStart").disabled=true;
     try{
       for(const id of senders){
@@ -399,7 +422,7 @@
     try{ const d=await getDevice(id); await api("farm_devices?id=eq."+id,"PATCH",{settings:{...d.settings,webToolCommand:{id:crypto.randomUUID(),issued:Math.floor(Date.now()/1000),action:"trade_stop",payload:{}}}}); xlog("Stop dikirim ke pengirim."); }
     catch(e){ xlog(e.message); }
   };
-  $("xferReceiver").onchange=()=>{ xfer.sig=""; drawTransfer(); };
+  $("xferReceiver").onchange=()=>{ store.set("exaud.control.to",$("xferReceiver").value); xfer.sig=""; drawTransfer(); };
 
   function renderTools(d) {
     drawTransfer();
