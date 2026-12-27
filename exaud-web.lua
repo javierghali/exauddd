@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 69"
+local VERSION="Kaitun V1.0 Beta 70"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -721,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 69 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 70 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -2164,7 +2164,7 @@ local function mkgrid(par,top,bottom,gridId,catpop)
         end,
 
         -- pilih dari web: {{name="Dog",count=4},{name="Neon Cat",count=1}}
-        pickNames=function(list)
+        pickNames=function(list,partial)
             local chosen={}
             for _,want in ipairs(list) do
                 local name=tostring(want.name or ""):lower():match("^%s*(.-)%s*$")
@@ -2189,8 +2189,9 @@ local function mkgrid(par,top,bottom,gridId,catpop)
                     local n=math.min(need,#STACKS[key].uniques-(chosen[key] or 0))
                     if n>0 then chosen[key]=(chosen[key] or 0)+n need=need-n end
                 end
-                if need>0 then return nil,"Item tidak cukup: "..tostring(want.name) end
+                if need>0 and not partial then return nil,"Item tidak cukup: "..tostring(want.name) end
             end
+            if not next(chosen) then return nil,"Tidak ada item yang diminta di HP ini" end
             picked=chosen
             render()
             return true
@@ -10428,6 +10429,7 @@ if g.EXAUD_JOB==game.JobId then return end
 g.EXAUD_JOB=game.JobId
 loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/main/exaud-web.lua"))()
 ]]
+        Farm.LOADER=LOADER
         -- jalankan lagi otomatis setelah pindah server / rejoin
         pcall(function()
             local queue=queue_on_teleport or queueonteleport or (syn and syn.queue_on_teleport)
@@ -10643,6 +10645,22 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             save_tree="SIMPAN POHON",race_now="BALAP SEKARANG",present_now="BUKA SEKARANG",save_camping="SAVE CAMPING",save_playground="SAVE PLAYGROUND",
             save_pool="SAVE POOL PARTY",save_beach="SAVE BEACH PARTY",save_cafe="SAVE CAT CAFE"
         }
+        -- penerima mendatangi server pengirim (kedua HP terdaftar di akun web yang sama)
+        WebTools.actions.join_server=function(p)
+            local place,job=tonumber(p.place),tostring(p.job or "")
+            if place~=game.PlaceId then error("Game pengirim berbeda",0) end
+            if #job<30 or #job>40 or not job:match("^[%x%-]+$") then error("ID server tidak valid",0) end
+            if job==game.JobId then return end
+            local queue=queue_on_teleport or queueonteleport or (syn and syn.queue_on_teleport)
+            if queue and Farm.LOADER then pcall(queue,Farm.LOADER) end
+            say("Web: pindah ke server pengirim")
+            task.delay(3,function()
+                local ok,e=pcall(function()
+                    game:GetService("TeleportService"):TeleportToPlaceInstance(place,job,LP)
+                end)
+                if not ok then say("Pindah server gagal: "..tostring(e)) end
+            end)
+        end
         local function applyTool(cmd)
             if type(cmd)~="table" or type(cmd.id)~="string" or #cmd.id>65 or #cmd.id<8 or cmd.id==S.webToolLastId then return end
             local issued=tonumber(cmd.issued)
@@ -10672,7 +10690,10 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
                 if c then out.tombol[t[1]]=isOn(c,t[1]) end
             end
             for i=1,math.min(#logs,8) do out.log[i]=tostring(logs[i]):sub(1,160) end
-            out.tools={api=1,actions={},result=WebTools.result,views={}}
+            out.server={place=game.PlaceId,job=tostring(game.JobId)}
+            -- sesudah pindah server, perintah terakhir dianggap selesai
+            local last=WebTools.result or (S.webToolLastId and {id=S.webToolLastId,state="done"})
+            out.tools={api=1,actions={},result=last,views={}}
             for k in pairs(WebTools.actions) do out.tools.actions[k]=true end
             for k,prefix in pairs(farmActions) do if click(prefix) then out.tools.actions[k]=true end end
             for k,fn in pairs(WebTools.views) do local ok,v=pcall(fn) if ok then out.tools.views[k]=v end end
@@ -10784,7 +10805,7 @@ WebTools.actions.trade_start=function(p)
     local target=webTarget(p)
     if type(p.items)~="table" or #p.items<1 or #p.items>200 then error("Isi daftar item",0) end
     atGrid.refresh()
-    local ok,why=atGrid.pickNames(p.items)
+    local ok,why=atGrid.pickNames(p.items,p.partial==true)
     if not ok then error(why,0) end
     atPl.set(target)
     doAuto()
@@ -10897,6 +10918,9 @@ WebTools.views.trade=function()
         for i,plr in ipairs(Allow.online()) do if i<=10 then list[#list+1]=plr.Name end end
     elseif r.target then list[1]=r.target end
     r.targets=list
+    local names=Allow.names()
+    r.allowNames={}
+    for i=1,math.min(#names,10) do r.allowNames[i]=names[i] end
     r.accept=autoAccept r.retry=autoRetry
     return r
 end

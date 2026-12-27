@@ -60,6 +60,7 @@
   .inv-item b{font-weight:600;overflow-wrap:anywhere}.inv-item span{opacity:.6}.inv-item.sel{outline:2px solid #4ade9b}
   .inv-item .row{display:flex;gap:4px;width:100%}.inv-item .row button{flex:1;padding:3px;font-size:11px;min-height:0}
   .r-uncommon{border-top-color:#7ddc8a}.r-rare{border-top-color:#5aa8ff}.r-ultra_rare{border-top-color:#b985ff}.r-legendary{border-top-color:#ffc14d}
+  .xfer-list{display:grid;gap:6px;margin:8px 0}.xfer-list label{display:flex;gap:8px;align-items:center;font-size:13px}.xfer-list input{width:auto}
 </style>
 </head>
 <body>
@@ -129,7 +130,11 @@
 <div class="tool-status" id="invInfo">Tekan "Muat / segarkan inventory".</div>
 <div class="inv-grid" id="invGrid"></div>
 <div class="tool-actions"><button type="button" data-tool="trade_send">Send Trade</button><button type="button" class="primary" data-tool="trade_start">Start Auto Trade</button></div>
-<div class="tool-inputs"><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_retry">Terapkan retry</button></div><small>Ketuk item untuk menambah 1. Daftar username penerima diisi di HP. Daftar item muncul bertahap, gambarnya menyusul.</small></section></div></div>
+<div class="tool-inputs"><label>Auto accept<select id="tradeAccept"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_accept">Terapkan accept</button><label>Auto retry<select id="tradeRetry"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="trade_retry">Terapkan retry</button></div><small>Ketuk item untuk menambah 1. Daftar username penerima diisi di HP. Daftar item muncul bertahap, gambarnya menyusul.</small></section><section class="card tool-card"><h3>Antar akun: penerima mendatangi pengirim</h3><small>Item yang dikirim = pilihan di grid atas. Jumlahnya berlaku per HP pengirim. Biarkan halaman ini tetap terbuka sampai selesai.</small>
+<div class="tool-inputs"><label>HP penerima<select id="xferReceiver"></select></label></div>
+<div id="xferSenders" class="xfer-list"></div>
+<div class="tool-actions"><button type="button" class="primary" id="xferStart">Datangi dan ambil barang</button><button type="button" class="danger" id="xferStop">Batalkan</button></div>
+<div class="tool-report" id="xferLog">Belum berjalan.</div></section></div></div>
 <div class="tab" data-tab="pets" hidden><div class="tools-grid"><section class="card tool-card"><h3>Pet Tools</h3><div class="tool-report" id="petToolsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Mode Fuse<select id="fusePreviewMode"><option value="both">Neon + Mega</option><option value="neon">Neon</option><option value="mega">Mega</option></select></label><label>Ikutkan pet Fly / Ride<select id="fuseSpecial"><option value="off">Tidak</option><option value="on">Ya</option></select></label><button type="button" data-tool="pet_scan_fuse">Scan Fuse</button><label>Rarity recycle<select id="recycleRarity"><option value="common">Common</option><option value="uncommon">Uncommon</option><option value="rare">Rare</option><option value="ultra_rare">Ultra Rare</option><option value="legendary">Legendary</option></select></label><label>Nama pet (opsional)<input id="recycleName" maxlength="80"></label><label>Sisakan per jenis<input id="recycleKeep" type="number" min="0" max="100000" value="4"></label><label>Maksimal preview<input id="recycleLimit" type="number" min="1" max="1000" value="100"></label></div><button type="button" data-tool="pet_scan_recycle">Scan Recycle (preview)</button><div class="tool-actions"><button type="button" class="danger" data-tool="pet_execute">Jalankan hasil scan</button><button type="button" data-tool="pet_stop">Stop</button></div><small>Scan dulu, periksa jumlahnya, lalu jalankan. Fuse dan recycle tidak bisa dibatalkan.</small></section></div></div>
 <div class="tab" data-tab="settings" hidden><div class="tools-grid"><section class="card tool-card"><h3>Settings</h3><div class="tool-report" id="settingsView">Belum ada laporan perangkat.</div><div class="tool-inputs"><label>Opacity GUI %<input id="guiOpacity" type="number" min="20" max="100" value="100"></label><button type="button" data-tool="ui_opacity">Terapkan opacity</button><label>Notifikasi<select id="guiSound"><option value="on">ON</option><option value="off">OFF</option></select></label><button type="button" data-tool="ui_sound">Terapkan suara</button><label>Ukuran grid<select id="guiGrid"><option value="normal">Normal</option><option value="compact">Compact</option></select></label><button type="button" data-tool="ui_grid">Terapkan grid</button></div><div class="tool-actions"><button type="button" data-tool="ui_rejoin" data-confirm="Rejoin akan memutus koneksi sementara. Lanjut?">Rejoin server</button></div></section></div></div>
 <div class="card save-bar" id="saveBar" hidden><small>Kolom kosong = tidak diubah. Isi tanda - untuk mengosongkan. HP membaca tiap 10 detik.</small><button class="primary" type="submit">Simpan pengaturan</button></div>
@@ -300,7 +305,104 @@
   $("invSearch").onkeydown=e=>{ if(e.key==="Enter")e.preventDefault(); };
   $("invCat").onchange=drawInventory;
 
+  const xfer={running:false,stop:false,lines:[],sender:null};
+  const online=d=>!!d?.seen_at&&Date.now()-new Date(d.seen_at).getTime()<100000;
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const getDevice=async id=>(await api("farm_devices?id=eq."+id+"&select=*"))?.[0];
+  function xlog(text){ xfer.lines.unshift(new Date().toLocaleTimeString("id-ID")+"  "+text); xfer.lines.length=Math.min(xfer.lines.length,30); $("xferLog").textContent=xfer.lines.join("\n"); }
+  function drawTransfer(){
+    const box=$("xferReceiver"), before=box.value;
+    const label=d=>d.name+(d.status?.akun?" ("+d.status.akun+")":"")+" — "+(online(d)?"server "+String(d.status?.server?.job||"?").slice(0,6):"offline");
+    const sig=JSON.stringify(devices.map(d=>[d.id,label(d)]));
+    if(sig===xfer.sig)return; xfer.sig=sig;
+    const checked=new Set([...document.querySelectorAll("#xferSenders input:checked")].map(x=>x.value));
+    box.replaceChildren(...devices.map(d=>new Option(label(d),d.id)));
+    if(devices.some(d=>d.id===before))box.value=before;
+    $("xferSenders").replaceChildren(...devices.filter(d=>d.id!==box.value).map(d=>{
+      const row=document.createElement("label"), tick=document.createElement("input"), text=document.createElement("span");
+      tick.type="checkbox"; tick.value=d.id; tick.checked=checked.has(d.id); text.textContent="Ambil dari "+label(d);
+      row.append(tick,text); return row;
+    }));
+  }
+  async function until(check,seconds,what){
+    for(const end=Date.now()+seconds*1000;Date.now()<end;){
+      if(xfer.stop)throw new Error("Dibatalkan.");
+      const result=await check(); if(result)return result;
+      await sleep(4000);
+    }
+    throw new Error("Waktu habis menunggu "+what+".");
+  }
+  async function command(id,action,payload,waitAck=true){
+    const cmd=await until(async()=>{
+      const d=await getDevice(id);
+      if(!online(d)||!d.status?.tools?.actions?.[action])return null;
+      const prev=d.settings?.webToolCommand, ack=d.status.tools.result;
+      if(prev&&Date.now()/1000-prev.issued<180&&(ack?.id!==prev.id||ack.state==="running"))return null;
+      const next={id:crypto.randomUUID(),issued:Math.floor(Date.now()/1000),action,payload};
+      const rows=await api("farm_devices?id=eq."+id,"PATCH",{settings:{...d.settings,webToolCommand:next}});
+      return rows?.[0]?next:null;
+    },200,"HP menerima perintah "+action);
+    if(!waitAck)return;
+    await until(async()=>{
+      const ack=(await getDevice(id))?.status?.tools?.result;
+      if(ack?.id!==cmd.id||ack.state==="running")return false;
+      if(ack.state==="error")throw new Error(ack.message||"Ditolak HP.");
+      return true;
+    },90,"jawaban HP");
+  }
+  async function takeFrom(receiverId,senderId,items){
+    const sender=await getDevice(senderId), receiver=await getDevice(receiverId);
+    const name=receiver?.status?.akun;
+    if(!online(sender)||!sender.status?.server?.job)throw new Error("HP pengirim offline atau scriptnya belum Beta 70.");
+    if(!online(receiver)||!name)throw new Error("HP penerima offline.");
+    if(!(sender.status.tools?.views?.trade?.allowNames||[]).includes(name.toLowerCase()))
+      throw new Error("Tambahkan "+name+" di kotak Username penerima pada HP "+sender.name+".");
+    const target=sender.status.server;
+    if(receiver.status.server?.job!==target.job){
+      if(receiver.settings?.automulai!=="on") await api("farm_devices?id=eq."+receiverId,"PATCH",{settings:{...receiver.settings,automulai:"on"}});
+      xlog("Penerima pindah ke server "+sender.name);
+      await command(receiverId,"join_server",{place:target.place,job:target.job},false);
+      await until(async()=>{ const d=await getDevice(receiverId); return online(d)&&d.status?.server?.job===target.job; },300,"penerima sampai (server mungkin penuh)");
+    }
+    await command(receiverId,"trade_accept",{value:"on"});
+    await until(async()=>((await getDevice(senderId))?.status?.tools?.views?.trade?.targets||[]).includes(name),90,"pengirim melihat penerima");
+    xfer.sender=senderId;
+    xlog(sender.name+" mulai mengirim ke "+name);
+    await command(senderId,"trade_start",{target:name,items,partial:true});
+    await sleep(12000);
+    const end=await until(async()=>{ const t=(await getDevice(senderId))?.status?.tools?.views?.trade; return t&&!t.running&&!t.busy?t:null; },900,"trade selesai");
+    xfer.sender=null;
+    xlog(sender.name+": "+(end.stage||"selesai"));
+  }
+  $("xferStart").onclick=async()=>{
+    if(xfer.running)return;
+    const receiverId=$("xferReceiver").value;
+    const senders=[...document.querySelectorAll("#xferSenders input:checked")].map(x=>x.value).filter(id=>id!==receiverId);
+    const items=[...inv.picked].map(([name,count])=>({name,count}));
+    if(!senders.length)return xlog("Centang minimal satu HP pengirim.");
+    if(!items.length||items.length>200)return xlog("Pilih item dulu di grid (maksimal 200 jenis).");
+    if(!confirm("Kirim dari "+senders.length+" HP:\n"+items.slice(0,20).map(x=>x.name+" x"+x.count).join("\n")+"\nTrade tidak bisa dibatalkan. Lanjut?"))return;
+    xfer.running=true; xfer.stop=false; $("xferStart").disabled=true;
+    try{
+      for(const id of senders){
+        try{ await takeFrom(receiverId,id,items); }
+        catch(e){ if(xfer.stop)throw e; xlog("Gagal: "+e.message); xfer.sender=null; }
+      }
+      xlog("Selesai.");
+    }catch(e){ xlog(e.message); }
+    finally{ xfer.running=false; $("xferStart").disabled=false; }
+  };
+  $("xferStop").onclick=async()=>{
+    xfer.stop=true;
+    const id=xfer.sender; if(!id)return;
+    xfer.sender=null;
+    try{ const d=await getDevice(id); await api("farm_devices?id=eq."+id,"PATCH",{settings:{...d.settings,webToolCommand:{id:crypto.randomUUID(),issued:Math.floor(Date.now()/1000),action:"trade_stop",payload:{}}}}); xlog("Stop dikirim ke pengirim."); }
+    catch(e){ xlog(e.message); }
+  };
+  $("xferReceiver").onchange=()=>{ xfer.sig=""; drawTransfer(); };
+
   function renderTools(d) {
+    drawTransfer();
     takeInventory(d);
     const t = d.status?.tools, v=t?.views || {};
     const connected=!!d.seen_at && (Date.now()-new Date(d.seen_at).getTime()) < 100000;
@@ -445,6 +547,9 @@
     const d = current(); if (!session || !d || document.hidden) return;
     try { const rows = await api(`farm_devices?id=eq.${d.id}&select=status,seen_at`);
       if (rows[0]) { Object.assign(d, rows[0]); if (current() === d) showStatus(d); } } catch {}
+    try { if (location.hash === "#trade") {
+      for (const row of await api("farm_devices?select=id,status,seen_at") || []) Object.assign(devices.find(x => x.id === row.id) || {}, row);
+      drawTransfer(); } } catch {}
   }, 8000);
   show(); if (session) guard(() => load())();
 })();
