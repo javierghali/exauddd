@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 63"
+local VERSION="Kaitun V1.0 Beta 64"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -719,7 +719,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 63 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 64 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -9949,58 +9949,108 @@ local okCare,errCare=pcall(function()
                 if Farm.sendFile then pcall(Farm.sendFile,"exaud_hadiah.txt",text_) end
             end
 
+            -- Di pohon ada 2 tombol tangan bertumpuk: yang BAWAH untuk hadiah.
+            -- Kalau cuma satu (yang atas), jangan ditekan.
+            local function lowerHand(list,w,h)
+                local best,bestScore
+                for _,a in ipairs(list) do
+                    for _,b in ipairs(list) do
+                        local dx,dy=math.abs(a.x-b.x),b.y-a.y
+                        if dx<=w*0.06 and dy>=h*0.05 and dy<=h*0.35 then
+                            local score=math.abs(b.x-w/2)+dx
+                            if not bestScore or score<bestScore then best,bestScore=b,score end
+                        end
+                    end
+                end
+                return best
+            end
+            local function handButtons()
+                local out={}
+                local pg=LP:FindFirstChild("PlayerGui")
+                local app=pg and pg:FindFirstChild("InteractionsApp")
+                if not app then return out end
+                local cam=workspace.CurrentCamera
+                local inset=game:GetService("GuiService"):GetGuiInset()
+                for _,o in ipairs(below(app)) do
+                    pcall(function()
+                        if o.Name~="TapButton" or not shownOnScreen(o,pg) then return end
+                        local x,y
+                        local board=o:FindFirstAncestorWhichIsA("BillboardGui")
+                        if board then
+                            local p=at(board.Adornee or board.Parent)
+                            local v,on=cam:WorldToViewportPoint(p+board.StudsOffsetWorldSpace)
+                            if not on then return end
+                            x,y=v.X,v.Y
+                        else
+                            local c=o.AbsolutePosition+o.AbsoluteSize/2
+                            x,y=c.X,c.Y+inset.Y
+                        end
+                        if o.AbsoluteSize.X<=0 or x<0 or y<0
+                            or x>cam.ViewportSize.X or y>cam.ViewportSize.Y then return end
+                        out[#out+1]={btn=o,x=x,y=y}
+                    end)
+                end
+                return out
+            end
+            local function findHand()
+                local size=workspace.CurrentCamera.ViewportSize
+                return lowerHand(handButtons(),size.X,size.Y)
+            end
+            -- putar kamera sampai pohon dan kedua tombolnya kelihatan
+            local function lookForHand()
+                local hand=findHand()
+                for k=0,3 do
+                    if hand then break end
+                    pcall(function()
+                        local _,_,hrp=body()
+                        local a=k*math.pi/2
+                        local dir=Vector3.new(math.sin(a),0,math.cos(a))
+                        workspace.CurrentCamera.CFrame=CFrame.lookAt(
+                            hrp.Position-dir*16+Vector3.new(0,9,0),hrp.Position+Vector3.new(0,3,0))
+                    end)
+                    task.wait(1.2)
+                    hand=findHand()
+                end
+                return hand
+            end
+
             local function run(id,manual)
                 local function going() return gui.Parent~=nil and (id==nil or alive(id)) end
                 local spot_=saved()
-                if not findPrompt() then
+                if spot_ then
                     if id then pcall(enter,id,"MainMap","Neighborhood/MainDoor") end
-                    if spot_ then teleport(spot_+Vector3.new(0,3,0)) end
+                    teleport(spot_+Vector3.new(0,3,0))
                 end
                 local okV,vim=pcall(function() return game:GetService("VirtualInputManager") end)
                 if not okV then vim=nil end
                 local opened_=0
-                for i=1,30 do
-                    if not going() then break end
-                    local pr,pos=findPrompt()
-                    if not pr then break end
-                    local _,_,hrp=body()
-                    if (pos-hrp.Position).Magnitude>6 then teleport(pos+Vector3.new(0,3,3)) end
-                    local shown=root.Visible
+                local shown=root.Visible
+                for i=1,20 do
+                    if not spot_ or not going() then break end
+                    local hand=lookForHand()
+                    if not hand then break end
                     root.Visible=false
                     pcall(function()
-                        if fireproximityprompt then
-                            fireproximityprompt(pr)
-                        else
-                            pr:InputHoldBegin()
-                            task.wait((pr.HoldDuration or 0)+0.2)
-                            pr:InputHoldEnd()
-                        end
-                    end)
-                    task.wait(2)
-                    if vim and pr.Parent and pr.Enabled then
-                        pcall(function()
-                            vim:SendKeyEvent(true,Enum.KeyCode.E,false,game)
-                            task.wait((pr.HoldDuration or 0)+0.4)
-                            vim:SendKeyEvent(false,Enum.KeyCode.E,false,game)
-                        end)
+                        pressButton(vim,hand.btn)
                         task.wait(2)
-                    end
+                        -- sinyal tombol tidak mempan: sentuh layarnya
+                        local again=findHand()
+                        if vim and again then tap(vim,again.x,again.y) task.wait(2) end
+                    end)
                     -- tutup layar hadiah
                     for _,word in ipairs({"Open","Thanks","DONE","NICE!","okay"}) do
                         if findButton(word) then press(vim,word) task.wait(1) end
                     end
-                    if findButton("Yes") and screenText({"present","hadiah"})
-                        and not screenText({"robux","buy","beli"}) then
-                        press(vim,"Yes")
-                        task.wait(2)
-                    end
                     root.Visible=shown
+                    local left=findHand()
+                    if left and left.btn==hand.btn then break end -- tidak bereaksi
                     opened_=opened_+1
                 end
+                root.Visible=shown
                 if opened_>0 then
                     say("Hadiah: dibuka "..opened_.."x di bawah pohon")
                 elseif manual or not spot_ then
-                    say("Hadiah: tidak ketemu. Berdiri di pohon Pet Pen, tekan SIMPAN POHON")
+                    say("Hadiah: tombol tidak ketemu. Berdiri di pohon Pet Pen, tekan SIMPAN POHON")
                     dump()
                 else
                     say("Hadiah: tidak ada yang bisa dibuka")
