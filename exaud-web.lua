@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 62"
+local VERSION="Kaitun V1.0 Beta 63"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -719,7 +719,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 62 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 63 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -10206,7 +10206,7 @@ repeat task.wait(1) until game:IsLoaded()
 local g=(getgenv and getgenv()) or _G
 if g.EXAUD_JOB==game.JobId then return end
 g.EXAUD_JOB=game.JobId
-loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/main/exaud.lua"))()
+loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/main/exaud-web.lua"))()
 ]]
         -- jalankan lagi otomatis setelah pindah server / rejoin
         pcall(function()
