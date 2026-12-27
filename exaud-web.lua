@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 65"
+local VERSION="Kaitun V1.0 Beta 66"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -720,7 +720,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 65 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 66 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -2162,6 +2162,39 @@ local function mkgrid(par,top,bottom,gridId,catpop)
             render()
         end,
 
+        -- pilih dari web: {{name="Dog",count=4},{name="Neon Cat",count=1}}
+        pickNames=function(list)
+            local chosen={}
+            for _,want in ipairs(list) do
+                local name=tostring(want.name or ""):lower():match("^%s*(.-)%s*$")
+                local need=tonumber(want.count)
+                if name=="" or not need or need<1 or need%1~=0 or need>1000 then return nil,"Isi item tidak valid" end
+                -- awalan: "neon"/"mega", lalu "fr"/"fly"/"ride". Nama polos = pet biasa saja.
+                local kind,flag="",""
+                if name:sub(1,5)=="neon " then kind,name="N",name:sub(6)
+                elseif name:sub(1,5)=="mega " then kind,name="M",name:sub(6) end
+                for _,f in ipairs({{"fr ","FR"},{"fly ","F"},{"ride ","R"}}) do
+                    if name:sub(1,#f[1])==f[1] then flag,name=f[2],name:sub(#f[1]+1) break end
+                end
+                local tag=kind..flag
+                if tag=="" then tag="NP" end
+                local keys={}
+                for key,s in pairs(STACKS) do
+                    if tostring(s.name):lower()==name and (s.category=="pets" and s.tag==tag
+                        or s.category~="pets" and kind=="" and flag=="") then keys[#keys+1]=key end
+                end
+                table.sort(keys)
+                for _,key in ipairs(keys) do
+                    local n=math.min(need,#STACKS[key].uniques-(chosen[key] or 0))
+                    if n>0 then chosen[key]=(chosen[key] or 0)+n need=need-n end
+                end
+                if need>0 then return nil,"Item tidak cukup: "..tostring(want.name) end
+            end
+            picked=chosen
+            render()
+            return true
+        end,
+
         get_uniques=function()
             local out={}
 
@@ -3522,6 +3555,7 @@ WebTools.actions.pet_scan_fuse=function(p)
     fuseMode=({both=true,neon=true,mega=true})[p.mode] and p.mode or "both"
     includeSpecial=false
     paint() invalidate() refreshPreview()
+    if preview then preview.web=true end
 end
 WebTools.actions.pet_scan_recycle=function(p)
     if petWork then error("Pet Tools sedang berjalan",0) end
@@ -3533,9 +3567,10 @@ WebTools.actions.pet_scan_recycle=function(p)
     nameBox.Text=tostring(p.name or ""):sub(1,80)
     keepBox.Text=tostring(keep) limitBox.Text=tostring(limit)
     paint() invalidate() refreshPreview()
+    if preview then preview.web=true end
 end
 WebTools.views.pets=function()
-    return {busy=petWork,mode=mode,summary=tostring(status.Text):sub(1,160),rows=WebTools.petRows or {}}
+    return {count=preview and preview.web and #preview.plan or 0,scan=preview and preview.web and preview.mode or nil,busy=petWork,mode=mode,summary=tostring(status.Text):sub(1,160),rows=WebTools.petRows or {}}
 end
 local function canRun()
     if not gui.Parent or cancelled or trBusy or instAdding or atRunning or autoWorkerActive then return false end
@@ -3896,7 +3931,7 @@ end
 local function setInputsEnabled(on)
     for _,b in ipairs({nameBox,keepBox,limitBox}) do b.TextEditable=on end
 end
-execute.MouseButton1Click:Connect(function()
+local function onExecute()
     if petWork then
         cancelled=true
         execute.Text="STOPPING..."
@@ -3947,7 +3982,19 @@ execute.MouseButton1Click:Connect(function()
         end
         petWork=false
     end)
-end)
+end
+execute.MouseButton1Click:Connect(onExecute)
+-- eksekusi dari web hanya untuk hasil scan web yang jumlahnya sama dengan yang dikonfirmasi
+WebTools.actions.pet_execute=function(p)
+    if petWork then error("Pet Tools sedang berjalan",0) end
+    if not preview or not preview.web or preview.mode~=p.mode or #preview.plan==0 or #preview.plan~=tonumber(p.count) then
+        error("Hasil scan sudah berubah. Scan ulang dari web.",0)
+    end
+    if preview.mode=="recycle" then preview.armed=true end
+    onExecute()
+    if not petWork then error(tostring(status.Text),0) end
+end
+WebTools.actions.pet_stop=function() if petWork then onExecute() end end
 paint()
 invalidate()
 end)
@@ -10639,15 +10686,47 @@ WebTools.actions.trade_clear=function()
     trGrid.clear() atGrid.clear()
 end
 WebTools.actions.trade_stop=function() atRunning=false end
+-- Target TIDAK bisa diatur dari web: dipilih di HP, web hanya mencocokkan namanya.
+WebTools.actions.trade_start=function(p)
+    if atRunning or autoWorkerActive or petWork or trBusy or instAdding then error("Trade / Pet Tools sedang berjalan",0) end
+    local target=atPl.get()
+    if not target or not target.Parent then error("Pilih target dulu di HP (halaman AUTO TRADE)",0) end
+    if p.target~=target.Name then error("Target di HP berubah. Cek lagi.",0) end
+    if type(p.items)~="table" or #p.items<1 or #p.items>20 then error("Isi daftar item",0) end
+    atGrid.refresh()
+    local ok,why=atGrid.pickNames(p.items)
+    if not ok then error(why,0) end
+    doAuto()
+    if not atRunning then error("Auto Trade tidak mulai",0) end
+end
+local function webSwitch(p,now,button)
+    if p.value~="on" and p.value~="off" then error("Nilai tidak valid",0) end
+    local on=p.value=="on"
+    button.Text=(button==atAcc and "ACCEPT: " or "RETRY: ")..(on and "ON" or "OFF")
+    button.TextColor3=on and C.green or C.red
+    return on
+end
+WebTools.actions.trade_accept=function(p) autoAccept=webSwitch(p,autoAccept,atAcc) Config.auto_accept=autoAccept scfg() end
+WebTools.actions.trade_retry=function(p) autoRetry=webSwitch(p,autoRetry,atRet) Config.auto_retry=autoRetry scfg() end
 WebTools.views.trade=function()
     local r={running=atRunning,busy=trBusy or instAdding or autoWorkerActive,completed=tradesDone,stage=prevTxt.Text,selected=atGrid.total(),items={}}
     local names={}
     for _,st in pairs(atGrid.stacks()) do
-        if type(st)=="table" and type(st.uniques)=="table" then names[#names+1]={name=tostring(st.name):sub(1,80),count=#st.uniques} end
+        if type(st)=="table" and type(st.uniques)=="table" then
+            local label=tostring(st.name)
+            if st.category=="pets" and st.tag~="NP" then
+                local k,f=tostring(st.tag):match("^([NM]?)(F?R?)$")
+                label=(({N="Neon ",M="Mega "})[k or ""] or "")..(({FR="FR ",F="Fly ",R="Ride "})[f or ""] or "")..label
+            end
+            names[#names+1]={name=label:sub(1,80),count=#st.uniques}
+        end
     end
     table.sort(names,function(a,b) return a.name<b.name end)
     for i=1,math.min(#names,12) do r.items[i]=names[i] end
     r.totalTypes=#names
+    local t=atPl.get()
+    r.target=t and t.Parent and t.Name or nil
+    r.accept=autoAccept r.retry=autoRetry
     return r
 end
 WebTools.views.settings=function() return {opacity=math.floor(Config.opacity*100),sound=Config.notify_sound,grid=gdB.Text} end
