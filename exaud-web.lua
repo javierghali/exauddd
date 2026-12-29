@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 74"
+local VERSION="Kaitun V1.0 Beta 75"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -721,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 74 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 75 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -3334,7 +3334,11 @@ local function petKindSnapshot()
                                 or petFlag(p.equipped) or petFlag(p.in_pet_pen)
                             out[uid]={uid=uid,id=item.id,name=tostring(def.name or item.name or item.id),
                                 rarity=r,age=petAge(p),neon=petFlag(p.neon),mega=petFlag(p.mega_neon),
-                                special=petFlag(p.flyable) or petFlag(p.rideable),locked=not not locked}
+                                special=petFlag(p.flyable) or petFlag(p.rideable),locked=not not locked,
+                                -- kunci/favorit/dipakai pemain (bukan sekadar ada di pet pen)
+                                userlock=petFlag(p.locked) or petFlag(p.Locked) or petFlag(p.is_locked)
+                                    or petFlag(p.favorite) or petFlag(p.Favorite) or petFlag(p.equipped)
+                                    or petFlag(item.locked) or petFlag(item.favorite)}
                         end
                     end
                 end
@@ -3387,6 +3391,9 @@ local function makeFusePlan(snapshot,mode,special)
     end
     return plan,rows
 end
+
+-- dipakai AUTO FUSE di luar blok ini
+WebTools.petKindSnapshot,WebTools.makeFusePlan=petKindSnapshot,makeFusePlan
 
 local function recycleEligible(p,rarities,query)
     if not p or p.locked or p.special or p.neon or p.mega then return false end
@@ -9344,11 +9351,13 @@ local okCare,errCare=pcall(function()
         -- ---------- AUTO FUSE ----------
         local fuseOn=false
         local function fuseOnce(withPen)
+            local petKindSnapshot,makeFusePlan=WebTools.petKindSnapshot,WebTools.makeFusePlan
             local snap=petKindSnapshot()
             local pen=penPets() or {}
             local never=words("nofuse")
             for uid,p in pairs(snap) do
                 local d={name=p.name:lower(),id=p.id:lower(),rarity=p.rarity,age=p.age,neon=p.neon,mega=p.mega}
+                if pen[uid] and withPen then p.locked=p.userlock end
                 if (pen[uid] and not withPen) or uid==Config.last_pet or inList(d,never) then p.locked=true end
             end
             local group=makeFusePlan(snap,"both",false)[1]
