@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 72"
+local VERSION="Kaitun V1.0 Beta 74"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -721,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 72 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 74 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -9631,6 +9631,8 @@ local okCare,errCare=pcall(function()
         local fuseB
         fuseB=btn("AUTO FUSE: OFF",14,364,150,function()
             fuseOn=not fuseOn
+            -- diingat, supaya AUTO MULAI menyalakannya lagi sesudah rejoin
+            S.fuseAuto=fuseOn scfg()
             fuseB.Text="AUTO FUSE: "..(fuseOn and "ON" or "OFF")
             info.Text=fuseOn and "Fuse PERMANEN. Fly/Ride, locked, pet aktif dan pet pen tidak ikut." or ""
             if fuseOn then loop() end
@@ -10531,7 +10533,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
         -- nyalakan yang masih mati
         local function turnOn()
             for _,label in ipairs({"START AUTO CARE","PET PEN AUTO: OFF","AUTO EVENT: OFF","AUTO MINIGAME: OFF",
-                "BALAP 10 MENIT: OFF"}) do
+                "BALAP 10 MENIT: OFF",S.fuseAuto and "AUTO FUSE: OFF" or nil}) do
                 local c=Farm.clicks and Farm.clicks[label]
                 if c and c.b.Text==label then
                     local ok,e=pcall(c.fn)
