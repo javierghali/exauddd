@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 75"
+local VERSION="Kaitun V1.0 Beta 76"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -721,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 75 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 76 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -10291,6 +10291,195 @@ local okCare,errCare=pcall(function()
             pinfo=note("",504,C.amber,FN,10,30)
         end)()
 
+        -- ===== AUTO PETIR (Lightning Dimension): ambil Lightning in a Bottle, tukar di Bore =====
+        ;(function()
+            if S.petir==nil then S.petir=false end
+            local skip,list,nextScan,got,nextTrade,pinfo={},{},0,0,0,nil
+            local function at(o)
+                local ok,p=pcall(function()
+                    if o:IsA("BillboardGui") then o=o.Adornee or o.Parent end
+                    if o:IsA("Attachment") then return o.WorldPosition end
+                    if o:IsA("BasePart") then return o.Position end
+                    return o:GetPivot().Position
+                end)
+                return ok and p or nil
+            end
+            -- tulisan game yang sedang tampil (tulisan script sendiri tidak dihitung)
+            local function shown(word)
+                local pg=LP:FindFirstChild("PlayerGui")
+                if not pg then return nil end
+                for _,o in ipairs(pg:GetDescendants()) do
+                    if (o:IsA("TextLabel") or o:IsA("TextButton")) and shownOnScreen(o,pg)
+                        and tostring(o.Text):lower():find(word,1,true) then
+                        local ours=false
+                        pcall(function() ours=o:IsDescendantOf(gui) end)
+                        if not ours then return o end
+                    end
+                end
+            end
+            local function hands()
+                local out={}
+                local pg=LP:FindFirstChild("PlayerGui")
+                local app=pg and pg:FindFirstChild("InteractionsApp")
+                if not app then return out end
+                for _,o in ipairs(app:GetDescendants()) do
+                    if o.Name=="TapButton" and shownOnScreen(o,pg) then out[#out+1]=o end
+                end
+                return out
+            end
+            -- tombol tangan yang satu kelompok dengan tulisannya
+            local function handOf(label)
+                local node=label.Parent
+                for _=1,5 do
+                    if not node then return nil end
+                    local found,n=nil,0
+                    for _,o in ipairs(node:GetDescendants()) do
+                        if o.Name=="TapButton" then found=o n=n+1 end
+                    end
+                    if n==1 then return found end
+                    if n>1 then return nil end
+                    node=node.Parent
+                end
+            end
+            local function teleport(to)
+                local ch,hum,hrp=body()
+                hum.Sit=false
+                ch:PivotTo(CFrame.new(to))
+                hrp.AssemblyLinearVelocity=Vector3.new(0,0,0)
+            end
+            local function vimanager()
+                local ok,v=pcall(function() return game:GetService("VirtualInputManager") end)
+                return ok and v or nil
+            end
+            local function scan()
+                if tick()<nextScan then return end
+                nextScan=tick()+10
+                list={}
+                for _,o in ipairs(workspace:GetDescendants()) do
+                    if (o:IsA("Model") or o:IsA("BasePart")) and o.Name:lower():find("bottle",1,true)
+                        and not (o.Parent and o.Parent.Name:lower():find("bottle",1,true)) then
+                        local p=at(o)
+                        if p and #list<200 then list[#list+1]={obj=o,pos=p} end
+                    end
+                end
+            end
+            local function pickUp(vim)
+                -- "Lightning in a Bottle: 3" adalah layar tukar, bukan botol di tanah
+                local label=shown("lightning in a bottle")
+                if not label or label.Text:find(":",1,true) then return false end
+                local hand=handOf(label)
+                if not hand then return false end
+                local visible=root.Visible
+                root.Visible=false
+                pressButton(vim,hand)
+                task.wait(1.2)
+                root.Visible=visible
+                got=got+1
+                say("Petir: ambil botol petir ("..got..")")
+                return true
+            end
+            local function trade(id,vim)
+                local spot=Config.care_spots.Petir
+                if type(spot)~="table" or type(spot.abs)~="table" then return end
+                if got<3 and tick()<nextTrade then return end
+                nextTrade=tick()+120
+                teleport(Vector3.new(spot.abs[1],spot.abs[2],spot.abs[3]))
+                pause(id,2)
+                local _,_,hrp=body()
+                local best,bestD
+                for _,o in ipairs(hands()) do
+                    local board=o:FindFirstAncestorWhichIsA("BillboardGui")
+                    local p=board and at(board)
+                    local d=p and (p-hrp.Position).Magnitude
+                    if d and d<25 and (not bestD or d<bestD) then best,bestD=o,d end
+                end
+                if not best then say("Petir: tombol penukaran tidak ada di titik simpan") return end
+                local visible=root.Visible
+                root.Visible=false
+                pressButton(vim,best)
+                task.wait(2)
+                local label=shown("lightning in a bottle:")
+                if label then
+                    local n=tonumber(label.Text:match(":%s*(%d+)")) or 0
+                    if n>=3 and findButton("Trade") then
+                        press(vim,"Trade")
+                        got=0
+                        say("Petir: tukar 3 botol petir")
+                    else
+                        press(vim,"Cancel")
+                        say("Petir: botol petir baru "..n..", belum cukup")
+                    end
+                    task.wait(1.5)
+                else
+                    say("Petir: layar tukar tidak muncul")
+                end
+                root.Visible=visible
+            end
+            local function run(id)
+                local vim=vimanager()
+                if shown("lightning dimension") and shown("teleport") and findButton("Yes") then
+                    press(vim,"Yes")
+                    say("Petir: masuk Lightning Dimension")
+                    nextScan=0
+                    pause(id,6)
+                    return
+                end
+                scan()
+                if #list==0 then return end
+                pickUp(vim)
+                local tried=0
+                for _,b in ipairs(list) do
+                    if tried>=6 or not alive(id) then break end
+                    local key=b.obj
+                    if b.obj.Parent and (skip[key] or 0)<tick() then
+                        tried=tried+1
+                        teleport((at(b.obj) or b.pos)+Vector3.new(0,3,3))
+                        pause(id,1)
+                        -- bukan botol petir (garpu / botol kosong): jangan disentuh dulu
+                        if not pickUp(vim) then skip[key]=tick()+45 end
+                    end
+                end
+                trade(id,vim)
+            end
+
+            local idle=Farm.idle
+            Farm.idle=function(id)
+                if S.petir then
+                    local shownBefore=root.Visible
+                    local ok,e=pcall(run,id)
+                    root.Visible=shownBefore
+                    if not ok then
+                        if tostring(e)=="STOP" then error("STOP",0) end
+                        say("Petir: gagal, "..tostring(e))
+                    end
+                end
+                if idle then idle(id) end
+            end
+
+            local before=fp
+            fp=page("petir","PETIR","")
+            navs.petir.LayoutOrder=3
+            note("AUTO PETIR",12,C.green,FT,18,24)
+            local b
+            b=btn("AUTO PETIR: "..(S.petir and "ON" or "OFF"),14,44,250,function()
+                S.petir=not S.petir
+                nextScan=0
+                b.Text="AUTO PETIR: "..(S.petir and "ON" or "OFF")
+                scfg()
+            end)
+            btn("SIMPAN PENUKARAN PETIR",278,44,258,function()
+                local ok,e=pcall(function()
+                    local _,_,hrp=body()
+                    local p=hrp.Position
+                    Config.care_spots.Petir={abs={p.X,p.Y,p.Z}}
+                    scfg()
+                end)
+                pinfo.Text=ok and "Titik penukaran disimpan. Botol petir akan ditukar di sini." or tostring(e)
+            end)
+            pinfo=note("Jalan saat Auto Care aktif dan tidak ada need. Berdiri di depan umpan yang diinginkan, lalu simpan titik penukaran. Tanpa titik, botol hanya dikumpulkan.",86,C.amber,FN,11,60)
+            fp=before
+        end)()
+
         -- ===== PINDAI EVENT: hanya membaca isi game, tidak menekan apa pun =====
         ;(function()
             local sinfo
@@ -10597,7 +10786,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
         local TOGGLES={
             {"care","START AUTO CARE"},{"petpen","PET PEN AUTO: "},{"event","AUTO EVENT: "},
             {"minigame","AUTO MINIGAME: "},{"rink","BALAP 10 MENIT: "},{"presents","BUKA HADIAH: "},
-            {"agepot","AGE POTION: "},{"fuse","AUTO FUSE: "},{"automulai","AUTO MULAI: "}
+            {"petir","AUTO PETIR: "},{"agepot","AGE POTION: "},{"fuse","AUTO FUSE: "},{"automulai","AUTO MULAI: "}
         }
         local TEXTS={"pets","eggs","pen","never","peneggs","age","nofuse","report",
             "buyList","buyCount","buyKeep","openList","openCount"}
@@ -10660,7 +10849,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             event_scan="SCAN EVENT",shop_catalog="DAFTAR NAMA BARANG",event_inspect="PINDAI EVENT",
             webhook_toggle="WEBHOOK: ",language_toggle="TEKS INGGRIS: ",
             save_race="SIMPAN START (di depan NPC)",record_route="REKAM RUTE",
-            save_tree="SIMPAN POHON",race_now="BALAP SEKARANG",present_now="BUKA SEKARANG",save_camping="SAVE CAMPING",save_playground="SAVE PLAYGROUND",
+            save_tree="SIMPAN POHON",save_petir="SIMPAN PENUKARAN PETIR",race_now="BALAP SEKARANG",present_now="BUKA SEKARANG",save_camping="SAVE CAMPING",save_playground="SAVE PLAYGROUND",
             save_pool="SAVE POOL PARTY",save_beach="SAVE BEACH PARTY",save_cafe="SAVE CAT CAFE"
         }
         -- penerima mendatangi server pengirim (kedua HP terdaftar di akun web yang sama)
