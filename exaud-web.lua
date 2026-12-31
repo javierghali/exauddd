@@ -77,7 +77,7 @@ local TS=game:GetService("TweenService")
 local TPS=game:GetService("TeleportService")
 local LP=Players.LocalPlayer
 local HS=game:GetService("HttpService")
-local VERSION="Kaitun V1.0 Beta 76"
+local VERSION="Kaitun V1.0 Beta 77"
 local petWork=false
 local MAX_OFFER=18
 local CFG_VER=3
@@ -721,7 +721,7 @@ sub.Size=UDim2.new(1,-170,0,16)
 sub.Position=UDim2.fromOffset(51,23)
 sub.BackgroundTransparency=1
 sub.Font=FN
-sub.Text="V1.0 Beta 76 | based on EXAUDDD V2.1.6"
+sub.Text="V1.0 Beta 77 | based on EXAUDDD V2.1.6"
 sub.TextColor3=C.green
 sub.TextSize=8
 sub.TextXAlignment=Enum.TextXAlignment.Left
@@ -10415,6 +10415,104 @@ local okCare,errCare=pcall(function()
                 end
                 root.Visible=visible
             end
+            local function spotOf(key)
+                local v=Config.care_spots[key]
+                if type(v)=="table" and type(v.abs)=="table" then
+                    return Vector3.new(v.abs[1],v.abs[2],v.abs[3])
+                end
+            end
+            -- daftar botol di tas: "fork in a bottle" atau "lightning in a bottle"
+            local function carried(word)
+                local out={}
+                local ok,bag=pcall(readInventory)
+                if not ok then return out end
+                for raw,items in pairs(bag) do
+                    if canonCat(raw)=="toys" and type(items)=="table" then
+                        for uid,item in pairs(items) do
+                            if type(uid)=="string" and type(item)=="table" and type(item.id)=="string" then
+                                local def=itemDef(raw,"toys",item.id) or {}
+                                local name=(tostring(def.name or "").." "..item.id):lower():gsub("_"," ")
+                                if name:find(word,1,true) then out[#out+1]=uid end
+                            end
+                        end
+                    end
+                end
+                table.sort(out)
+                return out
+            end
+            local placeWay,placeWait,takeWait,portalWait,placed=nil,0,0,0,0
+            -- cara menaruh botol belum diketahui pasti: dicoba satu per satu, yang berhasil diingat
+            local function place(id,vim)
+                local field=spotOf("PetirTaruh")
+                if not field or tick()<placeWait then return end
+                local forks=carried("fork in a bottle")
+                if #forks==0 then return end
+                local ways={
+                    {"pakai tool",function() LP.Character:FindFirstChildOfClass("Tool"):Activate() end},
+                    {"ServerUseTool",function(uid)
+                        invoke("ToolAPI/ServerUseTool",uid,"START")
+                        task.wait(0.5)
+                        invoke("ToolAPI/ServerUseTool",uid,"END")
+                    end},
+                    {"ketuk layar",function()
+                        local v=workspace.CurrentCamera.ViewportSize
+                        if vim then tap(vim,v.X*0.5,v.Y*0.65) end
+                    end},
+                }
+                for i=1,math.min(#forks,5) do
+                    if not alive(id) then break end
+                    local uid=forks[i]
+                    teleport(field+Vector3.new(((i-1)%3-1)*6,3,math.floor((i-1)/3)*6))
+                    pause(id,1)
+                    invoke("ToolAPI/Equip",uid,{})
+                    pause(id,1.5)
+                    local function gone()
+                        for _,u in ipairs(carried("fork in a bottle")) do if u==uid then return false end end
+                        return true
+                    end
+                    local order=placeWay and {placeWay} or {1,2,3}
+                    local done=false
+                    for _,n in ipairs(order) do
+                        local visible=root.Visible
+                        root.Visible=false
+                        pcall(ways[n][2],uid)
+                        task.wait(1.5)
+                        root.Visible=visible
+                        if gone() then
+                            done=true
+                            placed=placed+1
+                            if placeWay~=n then placeWay=n say("Petir: cara menaruh yang berhasil: "..ways[n][1]) end
+                            say("Petir: botol garpu ditaruh")
+                            break
+                        end
+                    end
+                    pcall(function() invoke("ToolAPI/Unequip",uid,{}) end)
+                    if not done then
+                        placeWay=nil
+                        placeWait=tick()+120
+                        say("Petir: botol garpu belum bisa ditaruh otomatis (kirim video cara menaruhnya)")
+                        break
+                    end
+                end
+            end
+            local function takeForks(id,vim)
+                local pile=spotOf("PetirGarpu")
+                if not pile or not spotOf("PetirTaruh") or tick()<takeWait then return end
+                if #carried("fork in a bottle")>0 then return end
+                takeWait=tick()+90
+                teleport(pile)
+                pause(id,2)
+                for i=1,5 do
+                    local label=shown("pick up fork")
+                    local hand=label and handOf(label)
+                    if not hand then break end
+                    pressButton(vim,hand)
+                    pause(id,1.2)
+                    if #carried("fork in a bottle")>=5 then break end
+                end
+                say("Petir: botol garpu di tas "..#carried("fork in a bottle"))
+            end
+
             local function run(id)
                 local vim=vimanager()
                 if shown("lightning dimension") and shown("teleport") and findButton("Yes") then
@@ -10425,7 +10523,18 @@ local okCare,errCare=pcall(function()
                     return
                 end
                 scan()
-                if #list==0 then return end
+                if #list==0 then
+                    -- di luar dimensi: datangi portal supaya pertanyaan teleport muncul
+                    local portal=spotOf("PetirPortal")
+                    if portal and tick()>=portalWait then
+                        portalWait=tick()+60
+                        teleport(portal)
+                        nextScan=0
+                        say("Petir: menuju portal")
+                        pause(id,3)
+                    end
+                    return
+                end
                 pickUp(vim)
                 local tried=0
                 for _,b in ipairs(list) do
@@ -10439,7 +10548,10 @@ local okCare,errCare=pcall(function()
                         if not pickUp(vim) then skip[key]=tick()+45 end
                     end
                 end
+                got=math.max(got,#carried("lightning in a bottle"))
                 trade(id,vim)
+                takeForks(id,vim)
+                place(id,vim)
             end
 
             local idle=Farm.idle
@@ -10477,6 +10589,18 @@ local okCare,errCare=pcall(function()
                 pinfo.Text=ok and "Titik penukaran disimpan. Botol petir akan ditukar di sini." or tostring(e)
             end)
             pinfo=note("Jalan saat Auto Care aktif dan tidak ada need. Berdiri di depan umpan yang diinginkan, lalu simpan titik penukaran. Tanpa titik, botol hanya dikumpulkan.",86,C.amber,FN,11,60)
+            for i,v in ipairs({{"PetirPortal","SIMPAN PORTAL PETIR"},{"PetirGarpu","SIMPAN AMBIL GARPU"},
+                {"PetirTaruh","SIMPAN TARUH GARPU"}}) do
+                btn(v[2],14+(i-1)*176,156,170,function()
+                    local ok,e=pcall(function()
+                        local _,_,hrp=body()
+                        local p=hrp.Position
+                        Config.care_spots[v[1]]={abs={p.X,p.Y,p.Z}}
+                        scfg()
+                    end)
+                    pinfo.Text=ok and (v[2]:sub(8)..": titik disimpan.") or tostring(e)
+                end)
+            end
             fp=before
         end)()
 
@@ -10849,7 +10973,8 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/javierghali/exauddd/m
             event_scan="SCAN EVENT",shop_catalog="DAFTAR NAMA BARANG",event_inspect="PINDAI EVENT",
             webhook_toggle="WEBHOOK: ",language_toggle="TEKS INGGRIS: ",
             save_race="SIMPAN START (di depan NPC)",record_route="REKAM RUTE",
-            save_tree="SIMPAN POHON",save_petir="SIMPAN PENUKARAN PETIR",race_now="BALAP SEKARANG",present_now="BUKA SEKARANG",save_camping="SAVE CAMPING",save_playground="SAVE PLAYGROUND",
+            save_tree="SIMPAN POHON",save_petir="SIMPAN PENUKARAN PETIR",save_petir_portal="SIMPAN PORTAL PETIR",
+            save_petir_garpu="SIMPAN AMBIL GARPU",save_petir_taruh="SIMPAN TARUH GARPU",race_now="BALAP SEKARANG",present_now="BUKA SEKARANG",save_camping="SAVE CAMPING",save_playground="SAVE PLAYGROUND",
             save_pool="SAVE POOL PARTY",save_beach="SAVE BEACH PARTY",save_cafe="SAVE CAT CAFE"
         }
         -- penerima mendatangi server pengirim (kedua HP terdaftar di akun web yang sama)
