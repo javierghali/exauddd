@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b1010">
-<title>EXAUD KAITUN — Control Center</title>
+<title>EXAUD — Premium Control Center</title>
 <style>
   :root{color-scheme:dark;--bg:#0b1010;--sidebar:#0d1413;--panel:#111a18;--panel2:#15201e;--line:#24312e;--ink:#f1f6f3;--muted:#94a8a1;--green:#48d69b;--green-dark:#112e24;--danger:#f09898;--radius:16px}
   *{box-sizing:border-box} html{scroll-behavior:smooth;scroll-padding-top:30px}
@@ -67,6 +67,7 @@
   .chks{display:flex;flex-wrap:wrap;gap:12px;margin:4px 0 10px}.chk{display:flex;gap:6px;align-items:center;font-size:13px}.chk input{width:auto}
   @media(max-width:760px){.hub-row{grid-template-columns:minmax(0,1fr)}}
 </style>
+<link rel="stylesheet" href="./exaud-control-theme.css">
 </head>
 <body>
 <div id="loginScreen" class="login-shell">
@@ -104,7 +105,7 @@
     <div class="side-bottom"><div class="side-note"><strong>Sinkronisasi perangkat</strong>HP membaca setelan setiap 10 detik.</div><button id="logout">Keluar</button></div>
   </aside>
   <main class="workspace">
-    <header class="header"><div><h1>Kontrol Farming</h1><p>Kelola dan pantau perangkat yang terdaftar.</p></div><span class="header-tag">EXAUD KAITUN</span></header>
+    <header class="header"><div><h1>EXAUD Control Center</h1><p>Adopt Me · Monitoring, automation &amp; remote device control.</p></div><span class="header-tag">● LIVE CONTROL</span></header>
     <div id="msg" class="notice" role="status" aria-live="polite"></div>
     <div class="card device-bar">
       <div class="device-picker"><label for="device">Perangkat aktif</label><select id="device" aria-label="Pilih HP"></select><div id="deviceCount" class="device-count">0 perangkat terdaftar</div></div>
